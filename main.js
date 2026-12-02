@@ -109,15 +109,6 @@ function isPwaMode() {
   );
 }
 
-/*
- * Full layout viewport height for the app shell.
- * Do NOT use visualViewport.height — too short on iOS PWA/Safari.
- */
-function syncViewportHeight() {
-  const h = Math.round(Math.max(window.innerHeight || 0, root.clientHeight || 0));
-  if (h > 0) root.style.setProperty("--vvh", `${h}px`);
-}
-
 /** If env(safe-area-inset-*) is 0 on a notched phone, force a usable fallback. */
 function syncSafeAreaFallback() {
   const probe = document.createElement("div");
@@ -142,7 +133,6 @@ function syncSafeAreaFallback() {
 
 function syncViewportLayout() {
   root.classList.toggle("pwa", isPwaMode());
-  syncViewportHeight();
   syncSafeAreaFallback();
 }
 syncViewportLayout();

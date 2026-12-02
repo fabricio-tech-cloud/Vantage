@@ -31,8 +31,6 @@
   --topbar-h: 44px;
   --nav-pad-bottom: var(--safe-bottom);
   --nav-total: calc(var(--nav-h) + var(--nav-pad-bottom));
-  /* Set from JS via innerHeight; CSS fallbacks for first paint */
-  --vvh: 100dvh;
 }
 
 *,
@@ -44,9 +42,9 @@
 html,
 body {
   margin: 0;
-  min-height: 100%;
-  height: 100%;
-  background: var(--bg);
+  padding: 0;
+  width: 100%;
+  background: #161618;
   color: var(--text);
   font-family: var(--font);
   font-size: 15px;
@@ -61,15 +59,20 @@ body {
   touch-action: manipulation;
 }
 
+html {
+  height: 100%;
+  height: 100dvh;
+  height: -webkit-fill-available;
+  overflow: hidden;
+}
+
 body {
   display: block;
-  width: 100%;
+  /* Fill via fixed shell — do not lock body to a short --vvh pixel height */
   min-height: 100%;
-  min-height: -webkit-fill-available;
   min-height: 100dvh;
-  height: var(--vvh);
+  min-height: -webkit-fill-available;
   overflow: hidden;
-  background: #161618;
 }
 
 button,
@@ -133,25 +136,15 @@ img {
   flex: 1;
 }
 
-/* ---------- app shell (no phone bezel — full viewport always) ---------- */
-html {
-  width: 100%;
-  height: 100%;
-  height: -webkit-fill-available;
-  height: 100dvh;
-  height: var(--vvh);
-  overflow: hidden;
-  overscroll-behavior: none;
-  background: #161618;
-}
-
+/* ---------- app shell: full viewport via inset only (no height:100% conflict) ---------- */
 .phone {
   position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: auto;
+  height: auto;
   margin: 0;
   border-radius: 0;
   box-shadow: none;
@@ -162,14 +155,15 @@ html {
 }
 
 .app {
-  flex: 1;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100%;
   min-height: 0;
   margin: 0;
-  padding-top: var(--safe-top);
+  padding-top: constant(safe-area-inset-top, 0px);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: max(env(safe-area-inset-top, 0px), var(--safe-top-fb));
   padding-bottom: 0;
   background: #161618;
   position: relative;
@@ -443,7 +437,9 @@ html {
   min-height: var(--nav-h);
   height: auto;
   padding: 4px 2px 0;
-  padding-bottom: var(--nav-pad-bottom);
+  padding-bottom: constant(safe-area-inset-bottom, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-bottom-fb));
   background-color: #161618;
   background: var(--bg);
   border-top: 0.5px solid rgba(84, 84, 88, 0.55);

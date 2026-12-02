@@ -23,11 +23,8 @@
     <link rel="stylesheet" href="/styles.css" />
     <script>
       (function () {
-        var root = document.documentElement;
-        var h = Math.round(Math.max(window.innerHeight || 0, root.clientHeight || 0));
-        if (h) root.style.setProperty("--vvh", h + "px");
         if (navigator.standalone || window.matchMedia("(display-mode: standalone)").matches) {
-          root.classList.add("pwa");
+          document.documentElement.classList.add("pwa");
         }
       })();
     </script>
