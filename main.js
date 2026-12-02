@@ -142,7 +142,7 @@ document.getElementById("app").addEventListener("click", (e) => {
     e.preventDefault();
     openSheet({
       title: "Account restriction",
-      html: `<p class="disclaimer" style="margin:0;padding:0.2rem 0 0.8rem">Withdrawals, new bank connections, and some account features are temporarily unavailable for this user. Trading and portfolio viewing remain available. Contact support if you need help.</p>`,
+      html: `<p class="disclaimer" style="margin:0;padding:0.2rem 1rem 0.8rem">Withdrawals, new bank connections, and some account features are temporarily unavailable for this user. Trading and portfolio viewing remain available. Contact support if you need help.</p>`,
     });
     return;
   }
