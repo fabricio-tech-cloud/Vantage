@@ -101,9 +101,52 @@ const TABS = {
 };
 
 /* iOS “Add to Home Screen” opens as standalone web app */
-if (window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches) {
-  document.documentElement.classList.add("pwa");
+const isPwa =
+  window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+if (isPwa) document.documentElement.classList.add("pwa");
+
+/* Real-device viewport height (iOS PWA/Safari often mis-resolves 100%/100vh) */
+function syncViewportHeight() {
+  const vv = window.visualViewport;
+  const h = Math.round(vv?.height || window.innerHeight || document.documentElement.clientHeight);
+  document.documentElement.style.setProperty("--vvh", `${h}px`);
+  if (vv) {
+    document.documentElement.style.setProperty("--vv-offset-top", `${Math.round(vv.offsetTop || 0)}px`);
+  }
 }
+
+/** If env(safe-area-inset-*) reads as 0 on a notched phone, force a usable fallback. */
+function syncSafeAreaFallback() {
+  const probe = document.createElement("div");
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.cssText =
+    "position:fixed;left:0;bottom:0;visibility:hidden;pointer-events:none;" +
+    "padding-top:env(safe-area-inset-top,0px);" +
+    "padding-bottom:env(safe-area-inset-bottom,0px);";
+  document.documentElement.appendChild(probe);
+  const cs = getComputedStyle(probe);
+  const top = parseFloat(cs.paddingTop) || 0;
+  const bottom = parseFloat(cs.paddingBottom) || 0;
+  probe.remove();
+
+  const short = Math.min(screen.width, screen.height);
+  const long = Math.max(screen.width, screen.height);
+  const likelyNotch = short >= 375 && long >= 780;
+  const topFb = isPwa && top < 1 && likelyNotch ? "47px" : "0px";
+  const bottomFb = isPwa && bottom < 1 && likelyNotch ? "34px" : "0px";
+  document.documentElement.style.setProperty("--safe-top-fb", topFb);
+  document.documentElement.style.setProperty("--safe-bottom-fb", bottomFb);
+}
+
+function syncViewportLayout() {
+  syncViewportHeight();
+  syncSafeAreaFallback();
+}
+syncViewportLayout();
+window.addEventListener("resize", syncViewportLayout);
+window.addEventListener("orientationchange", () => setTimeout(syncViewportLayout, 80));
+window.visualViewport?.addEventListener("resize", syncViewportHeight);
+window.visualViewport?.addEventListener("scroll", syncViewportHeight);
 
 function tickClock() {
   const el = document.getElementById("phone-time");
