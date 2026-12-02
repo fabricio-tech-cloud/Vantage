@@ -2,7 +2,7 @@ import { route, start, navigate, back, refresh, currentPath } from "./src/router
 import { state, subscribe, isLoggedIn } from "./src/state.js";
 import { startTicker } from "./src/quotes.js";
 import { startEngine, ensureSeeded } from "./src/engine.js";
-import { closeAllSheets } from "./src/components/sheet.js";
+import { closeAllSheets, openSheet } from "./src/components/sheet.js";
 import { toggleMenu, closeMenu, isMenuOpen } from "./src/components/menu.js";
 import { haptic } from "./src/util/dom.js";
 
@@ -18,7 +18,20 @@ import manage from "./src/views/manage.js";
 import login from "./src/views/login.js";
 import activity, { ClientActivityDetail } from "./src/views/activity.js";
 import { TransferHub, TransferForm } from "./src/views/transfer.js";
-import { SettingsHub, Profile, Security, NotifSettings, Permissions, MarketData, Help } from "./src/views/settings.js";
+import {
+  SettingsHub,
+  AccountSettings,
+  TradingSettings,
+  DisplaySettings,
+  LocalizationSettings,
+  AdvancedSettings,
+  Profile,
+  Security,
+  NotifSettings,
+  Permissions,
+  MarketData,
+  Help,
+} from "./src/views/settings.js";
 import { Analyst, Statements, Transactions, AccountDetail } from "./src/views/reports.js";
 import { QuoteHome, Markets, News, Article, Calendar, Notifications, Alerts } from "./src/views/explore.js";
 
@@ -53,6 +66,11 @@ route("/transfer/:kind", {
   },
 });
 route("/settings", SettingsHub());
+route("/settings/account", AccountSettings());
+route("/settings/trading", TradingSettings());
+route("/settings/display", DisplaySettings());
+route("/settings/localization", LocalizationSettings());
+route("/settings/advanced", AdvancedSettings());
 route("/settings/profile", Profile());
 route("/settings/security", Security());
 route("/settings/notifications", NotifSettings());
@@ -75,11 +93,11 @@ route("/alerts", Alerts());
 route("/alerts/new/:sym", Alerts());
 
 const TABS = {
-  watchlist: "/watchlist",
+  portfolio: "/portfolio",
   home: "/home",
-  quote: "/quote",
-  search: "/search",
-  account: "/account",
+  trade: "/search",
+  watchlist: "/watchlist",
+  markets: "/markets",
 };
 
 function tickClock() {
@@ -98,7 +116,10 @@ function syncNav(view, path) {
   app.classList.toggle("no-nav", hide);
   const tab = view?.nav;
   nav.querySelectorAll("[data-tab]").forEach((b) => {
-    const on = b.dataset.tab === tab || (tab === "portfolio" && b.dataset.tab === "home") || (tab === "orders" && b.dataset.tab === "account");
+    const on =
+      b.dataset.tab === tab ||
+      (tab === "search" && b.dataset.tab === "trade") ||
+      (tab === "quote" && b.dataset.tab === "markets");
     b.classList.toggle("is-active", on);
   });
 }
@@ -111,6 +132,15 @@ function gate() {
 }
 
 document.getElementById("app").addEventListener("click", (e) => {
+  const restrictInfo = e.target.closest("[data-action='restrict-info']");
+  if (restrictInfo) {
+    e.preventDefault();
+    openSheet({
+      title: "Account restriction",
+      html: `<p class="disclaimer" style="margin:0;padding:0.2rem 0 0.8rem">Withdrawals, new bank connections, and some account features are temporarily unavailable for this user. Trading and portfolio viewing remain available. Contact support if you need help.</p>`,
+    });
+    return;
+  }
   const menuBtn = e.target.closest("[data-action='menu']");
   if (menuBtn) {
     e.preventDefault();
@@ -144,10 +174,6 @@ document.getElementById("nav").addEventListener("click", (e) => {
   closeMenu();
   closeAllSheets();
   haptic(8);
-  if (b.dataset.tab === "quote") {
-    navigate(state.lastQuote ? "/quote/" + encodeURIComponent(state.lastQuote) : "/quote");
-    return;
-  }
   navigate(TABS[b.dataset.tab] || "/home");
 });
 
@@ -170,7 +196,9 @@ if (state.settings.requireLogin && !isLoggedIn() && !String(location.hash).inclu
 start((view, path, reason) => {
   if (path !== "/login" && !gate()) return;
   syncNav(view, path);
-  closeMenu();
-  if (reason === "route") closeAllSheets();
+  if (reason === "route") {
+    closeMenu();
+    closeAllSheets();
+  }
   document.body.dataset.route = path;
 });

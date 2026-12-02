@@ -62,6 +62,7 @@ export default {
     else body = hist.length ? `<div class="list card">${hist.map(orderRow).join("")}</div>` : empty("clock", "No order history");
     return `${topbar({
       left: `<button class="acct-pill acct-pill--bar" data-action="pick-account">${I.layers()}<span>${esc(accountFilterLabel())}</span>${I.chevD()}</button>`,
+      cls: "topbar--acct",
       center: "<span></span>",
       right: `<button class="icon-btn" data-href="/search" aria-label="New order">${I.plus()}</button>${bellButton()}`,
     })}

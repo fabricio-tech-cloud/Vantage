@@ -277,38 +277,35 @@ export function startEngine() {
 /* ---------------- demo seed ---------------- */
 export function ensureSeeded() {
   if (state.seeded) return;
-  const r = rngFor("seed-v4");
+  const r = rngFor("seed-v6");
   const now = Date.now();
   const H = 3600000;
-  const SYMS = ["AAPL", "MSFT", "NVDA", "SPY", "TSLA", "AMD", "VWCE", "META", "AMZN", "QQQ"];
+  const xau = getQuote("XAUUSD");
+  const px = xau?.price || 2648.5;
   update((s) => {
     s.orders = [
-      { id: uid(), t: now - 26 * H, status: "Submitted", accountId: "U4821093", sym: "AMZN", side: "BUY", qty: 100, type: "LMT", limit: 220.0, tif: "GTC", outsideRth: false },
-      { id: uid(), t: now - 50 * H, status: "Submitted", accountId: "U6093318", sym: "TSLA", side: "SELL", qty: 50, type: "LMT", limit: 465.0, tif: "GTC", outsideRth: false },
-      { id: uid(), t: now - 70 * H, status: "Submitted", accountId: "U6093318", sym: "PLTR", side: "SELL", qty: 200, type: "STP", stop: 150.0, tif: "GTC", outsideRth: false },
-      { id: uid(), t: now - 3 * H, status: "Submitted", accountId: "U4821093", sym: "BTC", side: "BUY", qty: 0.1, type: "LMT", limit: 100000, tif: "GTC", outsideRth: true },
-      { id: uid(), t: now - 30 * H, status: "Filled", accountId: "U4821093", sym: "NVDA", side: "BUY", qty: 50, type: "LMT", limit: 182.5, tif: "DAY", fillPrice: 182.14, filledAt: now - 29 * H },
-      { id: uid(), t: now - 54 * H, status: "Filled", accountId: "U6093318", sym: "AMD", side: "BUY", qty: 50, type: "MKT", tif: "DAY", fillPrice: 224.9, filledAt: now - 54 * H },
-      { id: uid(), t: now - 99 * H, status: "Cancelled", accountId: "U5560271", sym: "KO", side: "BUY", qty: 100, type: "LMT", limit: 64.0, tif: "DAY", cancelledAt: now - 90 * H },
-      { id: uid(), t: now - 120 * H, status: "Filled", accountId: "U5560271", sym: "VOO", side: "BUY", qty: 10, type: "MKT", tif: "DAY", fillPrice: 621.3, filledAt: now - 120 * H },
+      { id: uid(), t: now - 4 * H, status: "Submitted", accountId: "U84729103", sym: "XAUUSD", side: "BUY", qty: 2.5, type: "LMT", limit: +(px - 12).toFixed(2), tif: "GTC", outsideRth: true },
+      { id: uid(), t: now - 18 * H, status: "Submitted", accountId: "U39285716", sym: "XAUUSD", side: "SELL", qty: 1.2, type: "LMT", limit: +(px + 18).toFixed(2), tif: "GTC", outsideRth: true },
+      { id: uid(), t: now - 40 * H, status: "Submitted", accountId: "U14573829", sym: "XAUUSD", side: "BUY", qty: 5, type: "STP", stop: +(px - 35).toFixed(2), tif: "GTC", outsideRth: true },
+      { id: uid(), t: now - 28 * H, status: "Filled", accountId: "U84729103", sym: "XAUUSD", side: "BUY", qty: 3, type: "MKT", tif: "DAY", fillPrice: +(px - 4.2).toFixed(2), filledAt: now - 27.5 * H },
+      { id: uid(), t: now - 52 * H, status: "Filled", accountId: "U26791045", sym: "XAUUSD", side: "BUY", qty: 4.5, type: "LMT", limit: +(px - 22).toFixed(2), tif: "DAY", fillPrice: +(px - 21.4).toFixed(2), filledAt: now - 51 * H },
+      { id: uid(), t: now - 76 * H, status: "Filled", accountId: "U51847290", sym: "XAUUSD", side: "SELL", qty: 1, type: "MKT", tif: "DAY", fillPrice: +(px + 6.8).toFixed(2), filledAt: now - 75.5 * H },
+      { id: uid(), t: now - 90 * H, status: "Cancelled", accountId: "U67419382", sym: "XAUUSD", side: "BUY", qty: 2, type: "LMT", limit: +(px - 40).toFixed(2), tif: "DAY", cancelledAt: now - 84 * H },
     ];
     s.trades = s.orders
       .filter((o) => o.status === "Filled")
-      .map((o) => ({ id: uid(), orderId: o.id, t: o.filledAt, accountId: o.accountId, sym: o.sym, side: o.side, qty: o.qty, price: o.fillPrice, commission: Math.max(1, o.qty * 0.005), ccy: "USD", realized: 0 }));
+      .map((o) => ({ id: uid(), orderId: o.id, t: o.filledAt, accountId: o.accountId, sym: o.sym, side: o.side, qty: o.qty, price: o.fillPrice, commission: Math.max(1.5, o.qty * 0.35), ccy: "USD", realized: 0 }));
     s.alerts = [
-      { id: uid(), t: now - 3 * 24 * H, sym: "AAPL", cond: "below", field: "price", value: 230, active: true, triggered: null, note: "Add to position" },
-      { id: uid(), t: now - 5 * 24 * H, sym: "NVDA", cond: "above", field: "price", value: 200, active: true, triggered: null, note: "Trim" },
-      { id: uid(), t: now - 8 * 24 * H, sym: "BTC", cond: "below", field: "price", value: 100000, active: true, triggered: null },
-      { id: uid(), t: now - 12 * 24 * H, sym: "TSLA", cond: "below", field: "pct", value: -3, active: false, triggered: now - 20 * H },
+      { id: uid(), t: now - 3 * 24 * H, sym: "XAUUSD", cond: "below", field: "price", value: 2500, active: true, triggered: null, note: "Add to gold" },
+      { id: uid(), t: now - 5 * 24 * H, sym: "XAUUSD", cond: "above", field: "price", value: 2700, active: true, triggered: null, note: "Trim" },
+      { id: uid(), t: now - 12 * 24 * H, sym: "XAUUSD", cond: "below", field: "pct", value: -1.5, active: false, triggered: now - 20 * H },
     ];
     s.notifications = [
-      { id: uid(), t: now - 1.2 * H, read: false, kind: "order", title: "Order filled · BUY 50 NVDA", body: "Filled @ 182.14 USD · U4821093", route: "/orders" },
-      { id: uid(), t: now - 5 * H, read: false, kind: "dividend", title: "Dividend received · ASML", body: "1.85698 USD per share credited to U4821093", route: "/transactions" },
-      { id: uid(), t: now - 20 * H, read: false, kind: "alert", title: "Price alert · TSLA", body: "TSLA fell more than 3% today", route: "/quote/TSLA" },
-      { id: uid(), t: now - 2 * 24 * H, read: true, kind: "statement", title: "Monthly activity statement available", body: "Your September statement is ready to view", route: "/statements" },
+      { id: uid(), t: now - 1.2 * H, read: false, kind: "order", title: "Order filled · BUY 3 XAUUSD", body: `Filled @ ${(px - 4.2).toFixed(2)} USD · U84729103`, route: "/orders" },
+      { id: uid(), t: now - 20 * H, read: false, kind: "alert", title: "Price alert · XAUUSD", body: "XAUUSD moved more than 1.5% today", route: "/quote/XAUUSD" },
+      { id: uid(), t: now - 2 * 24 * H, read: true, kind: "statement", title: "Monthly activity statement available", body: "Your statement is ready to view", route: "/statements" },
       { id: uid(), t: now - 3 * 24 * H, read: true, kind: "security", title: "New login detected", body: "iPhone 17 Pro · Zürich, Switzerland", route: "/settings" },
       { id: uid(), t: now - 6 * 24 * H, read: true, kind: "info", title: "Client accounts linked", body: `${CLIENT_USERS.length} client accounts are available in Manage Accounts`, route: "/account/manage" },
-      { id: uid(), t: now - 9 * 24 * H, read: true, kind: "info", title: "Market data subscription renewed", body: "US Securities Snapshot and Futures Value Bundle · USD 10.00", route: "/transactions" },
     ];
 
     // Seed login + trade activity so Admin activity view is useful out of the box
@@ -334,10 +331,10 @@ export function ensureSeeded() {
       }
       const tradeCount = Math.floor(r() * 5);
       for (let i = 0; i < tradeCount; i++) {
-        const sym = pick(r, SYMS);
+        const sym = "XAUUSD";
         const side = r() > 0.45 ? "BUY" : "SELL";
-        const qty = Math.max(1, Math.round(between(r, 5, 120)));
-        const price = between(r, 40, 520);
+        const qty = Math.round(between(r, 0.5, 4) * 10) / 10;
+        const price = between(r, px - 80, px + 80);
         const t = now - between(r, H, 10 * 24 * H);
         activity.push({
           id: uid(),

@@ -16,10 +16,13 @@ function bounds(points) {
   }
   if (max - min < 1e-9) {
     const d = Math.abs(max) * 0.01 || 1;
-    min -= d;
-    max += d;
+    // Expand around a flat series without inventing a sign change.
+    if (min >= 0) return { min: Math.max(0, min - d), max: max + d };
+    return { min: min - d, max: max + d };
   }
   const pad = (max - min) * 0.06;
+  // Pad above only for non-negative series — never draw axis ticks below real data / into negatives.
+  if (min >= 0) return { min, max: max + pad };
   return { min: min - pad, max: max + pad };
 }
 

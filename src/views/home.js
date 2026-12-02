@@ -2,18 +2,16 @@ import { state, update } from "../state.js";
 import { selectedAccounts, aggregate, portfolioSeries, money, signed, compactMoney, disp, dispCcy } from "../calc.js";
 import { RANGES, RANGE_LABEL, toReturnSeries } from "../series.js";
 import { lineChart, attachScrub, sparkline } from "../components/chart.js";
-import { I, logo } from "../components/icons.js";
-import { topbar, bellButton, rangeTabs, section, symbolRow, marketBadge } from "../components/ui.js";
+import { I, logo, LOGO_SYMS } from "../components/icons.js";
+import { topbar, bellButton, rangeTabs, section, symbolRow } from "../components/ui.js";
 import { accountFilterLabel, openAccountPicker } from "../components/accountPicker.js";
 import { openSheet, actionSheet } from "../components/sheet.js";
 import { applyLive } from "../components/live.js";
-import { getQuote, onTick, marketStatus } from "../quotes.js";
-import { upcomingForSymbols } from "../data/calendar.js";
+import { getQuote, onTick } from "../quotes.js";
 import { aiSummary, newsFor } from "../data/news.js";
 import { symbolSeries } from "../calc.js";
-import { fmtPct, fmtCompact, signClass, fmtPrice, fmtDateShort, isPrivate } from "../util/format.js";
+import { fmtPct, fmtCompact, signClass, fmtPrice, isPrivate } from "../util/format.js";
 import { esc, setText, setSign } from "../util/dom.js";
-import { openOrders } from "../engine.js";
 import { navigate } from "../router.js";
 
 let range = "1M";
@@ -50,14 +48,11 @@ export default {
     const ch = changeFor(series);
     const ret = toReturnSeries(series);
     const retLast = ret.length ? ret[ret.length - 1].v : 0;
-    const status = marketStatus();
     const showBreak = state.settings.showClientBreakdown && agg.clientCount > 0 && state.accountFilter === "ALL";
-    const held = agg.positions.map((p) => p.sym);
-    const events = upcomingForSymbols(held, 21).slice(0, 4);
-    const open = openOrders().filter((o) => accs.some((a) => a.id === o.accountId));
     const movers = [...agg.positions].sort((a, b) => Math.abs(b.dayPct) - Math.abs(a.dayPct)).slice(0, 4);
     const wl = state.watchlists.find((w) => w.id === state.activeWatchlist) || state.watchlists[0];
-    const aiSyms = agg.positions.filter((p) => p.q.type === "STK").slice(0, 6).map((p) => p.sym);
+    const portfolioStks = agg.positions.map((p) => p.sym);
+    const aiSyms = [...new Set([...LOGO_SYMS, ...portfolioStks])].slice(0, 8);
     if (!aiSym || !aiSyms.includes(aiSym)) aiSym = aiSyms[0];
     const marketsStrip = ["SPX", "NDX", "DJI", "DAX", "ESTX50", "VIX", "BTC", "EUR.USD"].map(getQuote);
 
@@ -97,7 +92,6 @@ export default {
       }
       <div class="chart-wrap" data-chart-wrap>${chartHtml}</div>
       ${rangeTabs(RANGES, range)}
-      <div class="mkt-row">${marketBadge(status)}<span class="muted small">Day P&L <b class="${signClass(agg.dayPnl)}" data-h="day">${signed(agg.dayPnl)} (${fmtPct(agg.dayPct)})</b></span></div>
     </section>
 
     <section class="actions" aria-label="Quick actions">
@@ -109,15 +103,10 @@ export default {
         .join("")}
     </section>
 
-    <section class="for-you" aria-label="For you">
-      <article class="fy-card fy-card--label" data-href="/calendar"><span>For You</span>${I.chevR()}</article>
-      ${open.length ? `<article class="fy-card" data-href="/orders"><span class="fy-tag">Orders</span><p>You have ${open.length} open order${open.length > 1 ? "s" : ""} working${open.length === 1 ? ` · ${open[0].side} ${open[0].qty} ${esc(open[0].sym)}` : ""}.</p></article>` : ""}
-      ${events
-        .map((e) => `<article class="fy-card" data-href="/quote/${encodeURIComponent(e.sym)}"><span class="fy-tag">${esc(e.type)} · ${fmtDateShort(e.t)}</span><p>${esc(e.title)}${e.detail ? ` — ${esc(e.detail)}` : ""}</p></article>`)
-        .join("")}
-      ${agg.leverage > 1.05 ? `<article class="fy-card" data-href="/portfolio/summary"><span class="fy-tag">Margin</span><p>Your combined portfolio uses ${agg.leverage.toFixed(2)}x leverage. Excess liquidity: ${money(agg.excessLiquidity)}.</p></article>` : ""}
-      <article class="fy-card" data-href="/statements"><span class="fy-tag">Reports</span><p>Your monthly activity statement for ${new Date(Date.now() - 20 * 86400000).toLocaleDateString("en-US", { month: "long" })} is ready.</p></article>
-      <article class="fy-card" data-href="/analyst"><span class="fy-tag">PortfolioAnalyst</span><p>Your portfolio returned ${fmtPct(retLast)} ${RANGE_LABEL[range]}. See how it compares to the S&P 500.</p></article>
+    <section class="news sec ai-overview" aria-label="AI News Overview">
+      <div class="sec-head"><h2>AI News Overview</h2><button class="link" data-href="/news">More</button></div>
+      <div class="tickers" role="tablist">${aiSyms.map((s) => `<button class="ticker ${s === aiSym ? "is-active" : ""}" data-ai="${esc(s)}" aria-label="${esc(s)}">${logo(s, 40)}</button>`).join("")}</div>
+      <div class="news-item" data-ai-body>${aiBody(aiSym)}</div>
     </section>
 
     ${section(
@@ -153,11 +142,6 @@ export default {
       { action: "Watchlist", actionHref: "/watchlist" }
     )}
 
-    <section class="news sec">
-      <div class="sec-head"><h2>${I.sparkle()} AI News Overview</h2><button class="link" data-href="/news">More</button></div>
-      <div class="tickers" role="tablist">${aiSyms.map((s) => `<button class="ticker ${s === aiSym ? "is-active" : ""}" data-ai="${esc(s)}" aria-label="${esc(s)}">${logo(s, 40)}</button>`).join("")}</div>
-      <div class="news-item" data-ai-body>${aiBody(aiSym)}</div>
-    </section>
     <p class="disclaimer">Demo environment. Quotes are simulated and delayed. Not investment advice.</p>`;
   },
 
@@ -256,14 +240,9 @@ export default {
     el.addEventListener("click", onClick);
     const unTick = onTick(() => {
       applyLive(el);
-      const agg = aggregate(selectedAccounts());
-      const d = el.querySelector("[data-h=day]");
-      if (d) {
-        d.textContent = `${signed(agg.dayPnl)} (${fmtPct(agg.dayPct)})`;
-        setSign(d, agg.dayPnl);
-      }
       if (metric === "value" && range === "1D") {
         // keep headline value live for intraday
+        const agg = aggregate(selectedAccounts());
         const v = el.querySelector("[data-h=value]");
         if (v && !el.querySelector(".chart-tip:not([style*='none'])")) v.textContent = money(agg.netLiq);
       }

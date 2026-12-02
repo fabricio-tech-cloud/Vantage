@@ -3,6 +3,7 @@ import { state, getAccounts } from "./state.js";
 import { getQuote, fxToUsd } from "./quotes.js";
 import { REGION_BY_EXCH, ASSET_CLASS_LABEL } from "./data/symbols.js";
 import { dailySeries, intradaySeries, sliceRange, sumSeries } from "./series.js";
+import { latestEquity, equityDayChange, equitySeriesForKeys } from "./data/equityHistory.js";
 import { fmtMoney, fmtSigned, fmtCompactMoney } from "./util/format.js";
 
 export function positionCalc(p, accountId) {
@@ -38,19 +39,76 @@ export function accountSummary(acc) {
     cashUsd += amt * fxToUsd(ccy);
     cashByCcy[ccy] = amt;
   }
-  const gpv = positions.reduce((a, p) => a + Math.abs(p.mv), 0);
-  const secValue = positions.reduce((a, p) => a + p.mv, 0);
-  const netLiq = cashUsd + secValue;
-  const dayPnl = positions.reduce((a, p) => a + p.day, 0);
-  const unreal = positions.reduce((a, p) => a + p.unreal, 0);
-  const marginable = positions.filter((p) => p.assetClass === "STK" || p.assetClass === "ETF").reduce((a, p) => a + Math.abs(p.mv), 0);
+  let gpv = positions.reduce((a, p) => a + Math.abs(p.mv), 0);
+  let secValue = positions.reduce((a, p) => a + p.mv, 0);
+  let netLiq = cashUsd + secValue;
+  let dayPnl = positions.reduce((a, p) => a + p.day, 0);
+  let unreal = positions.reduce((a, p) => a + p.unreal, 0);
+  // Fit to CSV equity curve when this account is in the simulation set.
+  if (acc.equityKey) {
+    const target = latestEquity(acc.equityKey);
+    const raw = netLiq || 1;
+    const factor = target / raw;
+    cashUsd *= factor;
+    for (const c of Object.keys(cashByCcy)) cashByCcy[c] *= factor;
+    for (const p of positions) {
+      p.qty *= factor;
+      p.mv *= factor;
+      p.cost *= factor;
+      p.unreal *= factor;
+      p.day *= factor;
+    }
+    gpv *= factor;
+    secValue *= factor;
+    unreal *= factor;
+    netLiq = target;
+    dayPnl = equityDayChange(acc.equityKey);
+    // Attribute CSV day P&L to the XAUUSD (or sole) position so row P&L matches Equity.
+    if (positions.length) {
+      const prev = target - dayPnl;
+      const main = positions.find((p) => p.sym === "XAUUSD") || positions[0];
+      main.day = dayPnl;
+      main.dayPct = prev ? (dayPnl / prev) * 100 : 0;
+      for (const p of positions) {
+        if (p !== main) {
+          p.day = 0;
+          p.dayPct = 0;
+        }
+      }
+    }
+    // Keep a meaningful Kontostand (cash) share of CSV equity (~12%).
+    const cashTarget = target * 0.12;
+    if (cashUsd < cashTarget && target > 0) {
+      cashUsd = cashTarget;
+      const usd = cashByCcy.USD != null ? "USD" : Object.keys(cashByCcy)[0] || "USD";
+      cashByCcy[usd] = cashTarget / (usd === "USD" ? 1 : fxToUsd(usd) || 1);
+      const secTarget = Math.max(0, target - cashUsd);
+      if (secValue > 0 && secTarget >= 0) {
+        const sf = secTarget / secValue;
+        for (const p of positions) {
+          p.qty *= sf;
+          p.mv *= sf;
+          p.cost *= sf;
+          p.unreal *= sf;
+          p.day *= sf;
+        }
+        gpv *= sf;
+        secValue *= sf;
+        unreal *= sf;
+      }
+    }
+  }
+  const marginable = positions
+    .filter((p) => p.assetClass === "STK" || p.assetClass === "ETF" || p.sym === "XAUUSD")
+    .reduce((a, p) => a + Math.abs(p.mv), 0);
   const cryptoVal = positions.filter((p) => p.assetClass === "CRYPTO").reduce((a, p) => a + Math.abs(p.mv), 0);
   const isMargin = acc.type === "Margin";
   const initMargin = isMargin ? marginable * 0.5 + cryptoVal : 0;
   const maintMargin = isMargin ? marginable * 0.25 + cryptoVal : 0;
-  const availableFunds = isMargin ? netLiq - initMargin : Math.max(0, cashUsd);
-  const excessLiquidity = isMargin ? netLiq - maintMargin : Math.max(0, cashUsd);
-  const buyingPower = isMargin ? Math.max(0, availableFunds) * 4 : Math.max(0, cashUsd);
+  const availableFunds = isMargin ? Math.max(0, netLiq - initMargin) : Math.max(0, cashUsd);
+  // Freie Margin ≈ Excess Liquidity (equity − maintenance margin).
+  const excessLiquidity = isMargin ? Math.max(0, netLiq - maintMargin) : Math.max(0, cashUsd);
+  const buyingPower = isMargin ? availableFunds * 4 : Math.max(0, cashUsd);
   const sma = isMargin ? Math.max(0, netLiq - marginable * 0.5 + cashUsd * 0.1) : 0;
   return {
     account: acc,
@@ -184,12 +242,16 @@ export function allocation(agg) {
 
 /* ------------- series ------------- */
 export function accountSeries(acc, range) {
+  if (acc.equityKey) return equitySeriesForKeys([acc.equityKey], range);
   const s = accountSummary(acc);
   if (range === "1D") return intradaySeries(acc.id, s.netLiq, s.dayPnl);
   const vol = acc.type === "Margin" ? 0.0125 : 0.0085;
   return sliceRange(dailySeries(acc.id, s.netLiq, s.dayPnl, { drift: 0.0004, vol }), range);
 }
 export function portfolioSeries(accounts, range) {
+  const keys = accounts.map((a) => a.equityKey).filter(Boolean);
+  // Prefer exact CSV equity whenever any selected account is on the curve.
+  if (keys.length) return equitySeriesForKeys(keys, range);
   return sumSeries(accounts.map((a) => accountSeries(a, range)));
 }
 export function symbolSeries(sym, range) {
@@ -210,3 +272,22 @@ export const dispCcy = () => state.settings.displayCcy;
 export const money = (usd, d = 2) => fmtMoney(disp(usd), dispCcy(), d);
 export const signed = (usd, d = 2) => fmtSigned(disp(usd), dispCcy(), d);
 export const compactMoney = (usd) => fmtCompactMoney(disp(usd), dispCcy());
+
+/** Flat book (no open positions): cash = equity, no margin used. */
+export function flatMetrics(agg) {
+  const equity = agg.netLiq;
+  return {
+    equity,
+    cash: equity,
+    freeMargin: equity,
+    marginLevel: 0,
+    mktVal: 0,
+    unreal: 0,
+    dayPnl: 0,
+    dayPct: 0,
+    maintMargin: 0,
+    initMargin: 0,
+    availableFunds: equity,
+    buyingPower: equity * 100,
+  };
+}

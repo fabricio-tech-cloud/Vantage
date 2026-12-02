@@ -2,7 +2,6 @@
 import { I, logo } from "./icons.js";
 import { esc } from "../util/dom.js";
 import { fmtPrice, fmtPct, signClass, fmtSigned } from "../util/format.js";
-import { unreadCount } from "../state.js";
 
 export function topbar({ left = "back", title = "", subtitle = "", right = "", center = "", cls = "" } = {}) {
   let l = "";
@@ -15,8 +14,7 @@ export function topbar({ left = "back", title = "", subtitle = "", right = "", c
 }
 
 export function bellButton() {
-  const n = unreadCount();
-  return `<button class="icon-btn" data-href="/notifications" aria-label="Notifications">${I.bell()}${n ? `<span class="badge">${n > 9 ? "9+" : n}</span>` : ""}</button>`;
+  return `<button class="icon-btn" data-href="/notifications" aria-label="Notifications">${I.bell()}</button>`;
 }
 
 export function row({ icon = "", title, sub = "", value = "", valueSub = "", chevron = true, href = "", action = "", cls = "", attrs = "", valueCls = "", valueSubCls = "" }) {

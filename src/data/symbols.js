@@ -9,6 +9,7 @@ export const SYMBOLS = [
   S("AAPL", "Apple Inc.", "NASDAQ", "USD", "STK", "Technology", 247.32, 0.84, { mcap: 3.72e12, pe: 33.4, eps: 7.41, div: 0.42, hi52: 260.1, lo52: 169.21, beta: 1.21, bg: "#1d1d1f", fg: "#fff", t: "A", desc: "Apple designs, manufactures and markets smartphones, personal computers, tablets, wearables and accessories, and sells a variety of related services." }),
   S("MSFT", "Microsoft Corp.", "NASDAQ", "USD", "STK", "Technology", 512.18, -0.36, { mcap: 3.81e12, pe: 36.8, eps: 13.92, div: 0.65, hi52: 555.45, lo52: 344.79, beta: 0.92, bg: "#0b5fb2", fg: "#fff", t: "M", desc: "Microsoft develops and supports software, services, devices and solutions, including Azure cloud, Microsoft 365 and LinkedIn." }),
   S("AMZN", "Amazon.com Inc.", "NASDAQ", "USD", "STK", "Consumer Cyclical", 231.44, 1.42, { mcap: 2.46e12, pe: 36.1, eps: 6.41, div: 0, hi52: 242.52, lo52: 161.38, beta: 1.31, bg: "#232f3e", fg: "#ff9900", t: "a", desc: "Amazon engages in retail sale of consumer products, advertising and subscription services, and provides cloud services through AWS." }),
+  S("AWS", "Amazon Web Services", "NASDAQ", "USD", "STK", "Technology", 231.44, 1.42, { mcap: 2.46e12, pe: 36.1, eps: 6.41, div: 0, hi52: 242.52, lo52: 161.38, beta: 1.31, bg: "#232f3e", fg: "#ff9900", t: "aws", desc: "Amazon Web Services provides on-demand cloud computing platforms and APIs used by enterprises and developers worldwide." }),
   S("META", "Meta Platforms Inc.", "NASDAQ", "USD", "STK", "Communication", 742.9, -1.12, { mcap: 1.88e12, pe: 27.9, eps: 26.6, div: 0.28, hi52: 796.25, lo52: 479.8, beta: 1.24, bg: "#0866ff", fg: "#fff", t: "∞" }),
   S("GOOGL", "Alphabet Inc. Class A", "NASDAQ", "USD", "STK", "Communication", 196.52, 0.58, { mcap: 2.39e12, pe: 21.9, eps: 8.97, div: 0.41, hi52: 207.05, lo52: 140.53, beta: 1.03, bg: "#fff", fg: "#4285f4", t: "G" }),
   S("NVDA", "NVIDIA Corp.", "NASDAQ", "USD", "STK", "Technology", 184.21, 2.31, { mcap: 4.49e12, pe: 52.3, eps: 3.52, div: 0.02, hi52: 195.62, lo52: 86.62, beta: 2.12, bg: "#76b900", fg: "#000", t: "N" }),
@@ -26,11 +27,13 @@ export const SYMBOLS = [
   S("PFE", "Pfizer Inc.", "NYSE", "USD", "STK", "Healthcare", 24.88, -0.8, { mcap: 1.41e11, pe: 13.1, eps: 1.9, div: 6.9, hi52: 29.3, lo52: 20.92, beta: 0.56, bg: "#0093d0", fg: "#fff", t: "P" }),
   S("DIS", "Walt Disney Co.", "NYSE", "USD", "STK", "Communication", 112.42, 0.37, { mcap: 2.03e11, pe: 17.8, eps: 6.31, div: 0.89, hi52: 124.69, lo52: 80.1, beta: 1.34, bg: "#113ccf", fg: "#fff", t: "D" }),
   S("NFLX", "Netflix Inc.", "NASDAQ", "USD", "STK", "Communication", 1189.55, -0.92, { mcap: 5.06e11, pe: 45.7, eps: 26.03, div: 0, hi52: 1341.15, lo52: 821.0, beta: 1.42, bg: "#e50914", fg: "#fff", t: "N" }),
-  S("AMD", "Advanced Micro Devices", "NASDAQ", "USD", "STK", "Technology", 232.17, 3.12, { mcap: 3.77e11, pe: 118.4, eps: 1.96, div: 0, hi52: 244.0, lo52: 76.48, beta: 1.95, bg: "#000", fg: "#fff", t: "AMD" }),
+  S("AMD", "Advanced Micro Devices", "NASDAQ", "USD", "STK", "Technology", 232.17, 3.12, { mcap: 3.77e11, pe: 118.4, eps: 1.96, div: 0, hi52: 244.0, lo52: 76.48, beta: 1.95, bg: "#000", fg: "#ed1c24", t: "AMD" }),
   S("INTC", "Intel Corp.", "NASDAQ", "USD", "STK", "Technology", 37.42, 1.19, { mcap: 1.63e11, pe: 0, eps: -4.38, div: 0, hi52: 42.48, lo52: 17.67, beta: 1.12, bg: "#0071c5", fg: "#fff", t: "i" }),
   S("CRM", "Salesforce Inc.", "NYSE", "USD", "STK", "Technology", 258.03, -0.55, { mcap: 2.47e11, pe: 38.9, eps: 6.63, div: 0.64, hi52: 369.0, lo52: 226.48, beta: 1.29, bg: "#00a1e0", fg: "#fff", t: "CRM" }),
   S("ORCL", "Oracle Corp.", "NYSE", "USD", "STK", "Technology", 282.64, 1.74, { mcap: 7.94e11, pe: 64.2, eps: 4.4, div: 0.71, hi52: 345.72, lo52: 118.86, beta: 1.21, bg: "#c74634", fg: "#fff", t: "O" }),
   S("PLTR", "Palantir Technologies", "NASDAQ", "USD", "STK", "Technology", 171.84, 4.05, { mcap: 4.06e11, pe: 520.7, eps: 0.33, div: 0, hi52: 190.0, lo52: 66.12, beta: 2.6, bg: "#101113", fg: "#fff", t: "PL" }),
+  S("OPENAI", "OpenAI", "PRIVATE", "USD", "STK", "Technology", 312.0, 1.48, { mcap: 1.57e11, pe: 0, eps: 0, div: 0, hi52: 340.0, lo52: 180.0, beta: 1.8, bg: "#000", fg: "#fff", t: "OAI", desc: "OpenAI develops artificial intelligence systems and platforms, including generative models and developer APIs used across consumer and enterprise applications." }),
+  S("ANTHROPIC", "Anthropic", "PRIVATE", "USD", "STK", "Technology", 268.4, 0.92, { mcap: 6.15e10, pe: 0, eps: 0, div: 0, hi52: 290.0, lo52: 120.0, beta: 1.7, bg: "#141413", fg: "#d97757", t: "A", desc: "Anthropic builds reliable, interpretable and steerable AI systems, including the Claude family of large language models for research and enterprise use." }),
   S("COST", "Costco Wholesale Corp.", "NASDAQ", "USD", "STK", "Consumer Defensive", 924.37, 0.18, { mcap: 4.1e11, pe: 51.6, eps: 17.91, div: 0.56, hi52: 1078.23, lo52: 860.3, beta: 0.88, bg: "#e31837", fg: "#fff", t: "C" }),
   S("WMT", "Walmart Inc.", "NYSE", "USD", "STK", "Consumer Defensive", 102.84, 0.43, { mcap: 8.2e11, pe: 40.1, eps: 2.56, div: 0.91, hi52: 109.44, lo52: 78.98, beta: 0.68, bg: "#0071ce", fg: "#ffc220", t: "W" }),
   S("UNH", "UnitedHealth Group Inc.", "NYSE", "USD", "STK", "Healthcare", 352.08, -1.37, { mcap: 3.19e11, pe: 14.6, eps: 24.12, div: 2.52, hi52: 630.73, lo52: 234.6, beta: 0.49, bg: "#002677", fg: "#fff", t: "UNH" }),
@@ -68,6 +71,8 @@ export const SYMBOLS = [
   S("UKX", "FTSE 100 Index", "ICEEU", "GBP", "IND", "Index", 9720.3, 0.33, { bg: "#2d3748", fg: "#fff", t: "UKX" }),
   S("N225", "Nikkei 225", "OSE.JPN", "JPY", "IND", "Index", 49870.1, 1.14, { bg: "#2d3748", fg: "#fff", t: "NKY" }),
   S("HSI", "Hang Seng Index", "HKFE", "HKD", "IND", "Index", 26142.7, -0.58, { bg: "#2d3748", fg: "#fff", t: "HSI" }),
+  // ---- Metals / Forex
+  S("XAUUSD", "Gold / US Dollar", "IDEALPRO", "USD", "CASH", "Commodity", 2648.5, 0.42, { hi52: 2785.4, lo52: 1988.2, beta: 0.18, bg: "#c9a227", fg: "#111", t: "XAU", desc: "Spot gold priced in US dollars (XAUUSD)." }),
   // ---- Forex
   S("EUR.USD", "Euro / US Dollar", "IDEALPRO", "USD", "CASH", "Forex", 1.1632, 0.18, { bg: "#1e3a8a", fg: "#fff", t: "€$" }),
   S("GBP.USD", "British Pound / US Dollar", "IDEALPRO", "USD", "CASH", "Forex", 1.3312, -0.11, { bg: "#1e3a8a", fg: "#fff", t: "£$" }),
@@ -108,5 +113,5 @@ export const ASSET_CLASS_LABEL = {
   ETF: "ETFs",
   CRYPTO: "Crypto",
   OPT: "Options",
-  CASH: "Cash",
+  CASH: "Forex / Metals",
 };

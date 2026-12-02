@@ -2,14 +2,14 @@ import { ACCOUNTS as SEED, AVAILABLE_CLIENTS, ADMIN_USER, userById, USER_ACCOUNT
 import { setPrivacy } from "./util/format.js";
 import { uid } from "./util/rng.js";
 
-const KEY = "vantage.state.v4";
+const KEY = "vantage.state.v7";
 const SESSION_KEY = "vantage.session";
 const USER_KEY = "vantage.user";
 
 function defaults() {
   return {
-    version: 4,
-    includedAccounts: SEED.filter((a) => a.kind === "private").map((a) => a.id),
+    version: 7,
+    includedAccounts: SEED.map((a) => a.id),
     accountFilter: "ALL",
     aliases: {},
     accounts: SEED.map((a) => ({ id: a.id, cash: { ...a.cash }, positions: a.positions.map((p) => ({ ...p })) })),
@@ -139,7 +139,7 @@ export function login(userId = ADMIN_USER.id) {
   applyUserScope(u);
   logActivity({
     userId: u.id,
-    accountId: u.accountId || (u.role === "admin" ? "U4821093" : null),
+    accountId: u.accountId || (u.role === "admin" ? "U84729103" : null),
     kind: "login",
     title: `${u.name} signed in`,
     detail: u.lastLoginDevice || "Demo session",
@@ -165,10 +165,10 @@ export function logout() {
 function applyUserScope(u) {
   update((s) => {
     if (u.role === "admin") {
-      const priv = SEED.filter((a) => a.kind === "private").map((a) => a.id);
+      const all = SEED.map((a) => a.id);
       const have = new Set(s.includedAccounts);
-      const next = priv.filter((id) => have.has(id));
-      s.includedAccounts = next.length ? next : priv;
+      const next = all.filter((id) => have.has(id));
+      s.includedAccounts = next.length ? next : all;
       if (s.accountFilter !== "ALL" && !s.includedAccounts.includes(s.accountFilter)) s.accountFilter = "ALL";
       return;
     }
@@ -315,7 +315,7 @@ export function unlinkAccount(id) {
   update((s) => {
     s.linkedAccounts = s.linkedAccounts.filter((a) => a.id !== id);
     s.includedAccounts = s.includedAccounts.filter((x) => x !== id);
-    if (!s.includedAccounts.length) s.includedAccounts = SEED.filter((a) => a.kind === "private").map((a) => a.id);
+    if (!s.includedAccounts.length) s.includedAccounts = SEED.map((a) => a.id);
     if (s.accountFilter === id) s.accountFilter = "ALL";
   }, "accounts");
 }

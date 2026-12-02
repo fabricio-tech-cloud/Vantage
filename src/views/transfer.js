@@ -4,7 +4,8 @@ import { BANKS } from "../data/accounts.js";
 import { profileUser } from "../state.js";
 import { topbar, row, section, field, select, kv } from "../components/ui.js";
 import { I } from "../components/icons.js";
-import { toast, confirmSheet } from "../components/sheet.js";
+import { openAccountPicker, accountFilterLabel } from "../components/accountPicker.js";
+import { toast, confirmSheet, promptSheet } from "../components/sheet.js";
 import { fxToUsd, convert } from "../quotes.js";
 import { uid } from "../util/rng.js";
 import { fmtMoneyAlways, fmtNum } from "../util/format.js";
@@ -12,6 +13,93 @@ import { esc } from "../util/dom.js";
 import { navigate } from "../router.js";
 
 const CCYS = ["USD", "EUR", "CHF", "GBP"];
+
+const BANK_METHODS = [
+  { id: "w1", type: "SEPA", name: "Sparkasse Nördl. Breisgau (...4773)", ccy: "USD" },
+  { id: "w2", type: "SEPA", name: "Revolut Bank UAB (...5733)", ccy: "USD" },
+];
+
+function flagImg(ccy) {
+  if (ccy === "USD") return `<img class="wd-flag" src="/assets/flag-us.png" alt="" width="18" height="18" />`;
+  return `<span class="wd-flag wd-flag--text">${esc(ccy.slice(0, 2))}</span>`;
+}
+
+function fundsCopy(mode) {
+  const deposit = mode === "deposit";
+  return {
+    title: deposit ? "Deposit Funds" : "Withdraw Funds",
+    bar: deposit ? "Deposit" : "Withdrawal",
+    avail: deposit ? "Available for Deposit" : "Available for Withdrawal",
+    restrict: deposit
+      ? "Deposits are currently restricted for this account"
+      : "Withdrawals are currently restricted for this account",
+    methods: deposit
+      ? "Choose one of the deposit methods you've used before:"
+      : "Choose one of the withdrawal methods you've used before:",
+    amountLabel: deposit ? "Deposit amount" : "Withdrawal amount",
+  };
+}
+
+function fundsPicker(mode, acc, revealed, ccy, amt) {
+  const copy = fundsCopy(mode);
+  const label = acc ? `${acc.alias} · ${acc.id}` : accountFilterLabel();
+  const available = `0.00 ${esc(ccy)}`;
+  return `${topbar({
+    left: "close",
+    title: copy.title,
+    right: `<button class="icon-btn" type="button" aria-label="More">${I.moreVert()}</button>`,
+  })}
+  <div class="wd-bar">
+    <div class="wd-bar-main">
+      <span class="wd-bar-label">${copy.bar}</span>
+      <span class="wd-bar-acct${revealed ? " is-revealed" : ""}">${esc(label)}</span>
+      <button type="button" class="wd-reveal" data-action="toggle-acct" aria-label="${revealed ? "Hide account" : "Show account"}">${revealed ? I.eyeOff() : I.eye()}</button>
+      <button type="button" class="wd-bar-link" data-action="pick-account">Select Account(s) ›</button>
+    </div>
+    <button type="button" class="wd-help" aria-label="Help">${I.helpFill()}</button>
+  </div>
+  <div class="wd-amount">
+    <span class="wd-amount-label">Amount</span>
+    <div class="wd-amount-main">
+      <p class="wd-amount-avail">${copy.avail}: <strong>${available}</strong></p>
+      <button type="button" class="wd-amount-btn" data-action="wd-amount">
+        <span class="wd-amount-value" data-wd-amt>${amt ? fmtNum(amt) : "0.00"}</span>
+        <span class="wd-amount-ccy">${esc(ccy)}</span>
+        ${I.chevR()}
+      </button>
+    </div>
+  </div>
+  <div class="wd-ccy">
+    <span class="wd-ccy-label">Currency</span>
+    <div class="wd-ccy-options" role="listbox" aria-label="Currency">
+      ${CCYS.map(
+        (c) => `<button type="button" class="wd-ccy-opt${c === ccy ? " is-active" : ""}" data-ccy="${c}" role="option" aria-selected="${c === ccy}">${c}</button>`
+      ).join("")}
+    </div>
+  </div>
+  <p class="wd-restrict">${copy.restrict}</p>
+  <div class="wd-panel">
+    <p class="wd-panel-title">${copy.methods}</p>
+    <div class="wd-grid">
+      ${BANK_METHODS.map(
+        (m) => `<button type="button" class="wd-method" data-method="${m.id}" disabled aria-disabled="true">
+        <span class="wd-method-type"><img class="wd-sepa" src="/assets/sepa.png" alt="" width="72" height="22" /><span>Bank Wire</span></span>
+        <span class="wd-method-info" aria-hidden="true">${I.info()}</span>
+        <span class="wd-method-name">${esc(m.name)}</span>
+        <span class="wd-method-holder">Fabricio Rubichi</span>
+      </button>`
+      ).join("")}
+      <button type="button" class="wd-method wd-method--new" data-method="new" disabled aria-disabled="true">
+        <span class="wd-method-plus">${I.plus()}</span>
+        <span class="wd-method-new-label">Connect a Bank</span>
+      </button>
+    </div>
+  </div>
+  <div class="wd-footer">
+    <button type="button" class="btn btn-primary btn-block wd-continue" data-action="wd-continue" disabled aria-disabled="true">Continue</button>
+  </div>
+`;
+}
 
 function defaultAcc() {
   const inc = includedAccounts();
@@ -41,28 +129,35 @@ export function TransferHub() {
   return {
     nav: "account",
     render() {
+      const off = { href: "", chevron: true };
       return `${topbar({ left: "back", title: "Transfer & Pay" })}
-      ${section("Move funds", `<div class="list card">
-        ${row({ icon: I.arrowDown(), title: "Deposit funds", sub: "Wire, ACH, SEPA", href: "/transfer/deposit" })}
-        ${row({ icon: I.arrowUp(), title: "Withdraw funds", sub: "To a linked bank", href: "/transfer/withdraw" })}
-        ${row({ icon: I.convert(), title: "Convert currency", sub: "IDEALPRO spot FX", href: "/transfer/convert" })}
+      ${section("Move funds", `<div class="list card list--disabled">
+        ${row({ icon: I.arrowDown(), title: "Deposit funds", sub: "Wire, ACH, SEPA", ...off })}
+        ${row({ icon: I.arrowUp(), title: "Withdraw funds", sub: "To a linked bank", ...off })}
+        ${row({ icon: I.convert(), title: "Convert currency", sub: "IDEALPRO spot FX", ...off })}
       </div>`)}
-      ${section("Other", `<div class="list card">
-        ${row({ icon: I.swap(), title: "Transfer positions", sub: "ACATS / FOP from another broker", href: "/transfer/positions" })}
-        ${row({ icon: I.bill(), title: "Pay bills", sub: "Bill Pay & recurring", href: "/transfer/bills" })}
-        ${row({ icon: I.bank(), title: "Linked banks", sub: `${BANKS.length} institutions`, href: "/transfer/banks" })}
+      ${section("Other", `<div class="list card list--disabled">
+        ${row({ icon: I.swap(), title: "Transfer positions", sub: "ACATS / FOP from another broker", ...off })}
+        ${row({ icon: I.bill(), title: "Pay bills", sub: "Bill Pay & recurring", ...off })}
+        ${row({ icon: I.bank(), title: "Linked banks", sub: `${BANKS.length} institutions`, ...off })}
       </div>`)}`;
     },
   };
 }
 
 export function TransferForm(kind) {
+  let withdrawAcctRevealed = false;
+  let withdrawCcy = "USD";
+  let withdrawAmt = 0;
   return {
     nav: "account",
     render() {
       const acc = defaultAcc();
       const s = acc ? accountSummary(acc) : null;
       const title = { deposit: "Deposit funds", withdraw: "Withdraw funds", convert: "Convert currency", positions: "Transfer positions", bills: "Pay bills", banks: "Linked banks" }[kind];
+      if (kind === "withdraw" || kind === "deposit") {
+        return fundsPicker(kind, acc, withdrawAcctRevealed, withdrawCcy, withdrawAmt);
+      }
       if (kind === "banks") {
         return `${topbar({ left: "back", title })}
         <div class="list card sec">${BANKS.map((b) => `<div class="row row--plain"><span class="row-icon">${I.bank()}</span><span class="row-main"><span class="row-title">${esc(b.name)}</span><span class="row-sub">${esc(b.iban)} · ${b.ccy} · ${esc(b.type)}</span></span></div>`).join("")}</div>
@@ -104,7 +199,6 @@ export function TransferForm(kind) {
         </div>
         <p class="disclaimer">Spot FX via IDEALPRO. Spread is simulated.</p>`;
       }
-      const isIn = kind === "deposit";
       return `${topbar({ left: "back", title })}
       <div class="card pad sec">
         ${field("Account", select("account", accOpts(), acc?.id))}
@@ -112,25 +206,68 @@ export function TransferForm(kind) {
         ${field("Amount", `<input class="input mono" inputmode="decimal" name="amt" placeholder="0.00" />`)}
         ${field("Currency", select("ccy", CCYS.map((c) => ({ id: c, label: c })), "USD"))}
         ${s ? `<div class="ticket-summary">${kv("Available cash", money(s.cashUsd))}${kv("Buying power", money(s.buyingPower))}</div>` : ""}
-        <button class="btn btn-primary btn-block" data-submit>${isIn ? "Request deposit" : "Request withdrawal"}</button>
+        <button class="btn btn-primary btn-block" data-submit>Request</button>
       </div>
-      <p class="disclaimer">${isIn ? "Incoming wires typically post same day if received before the cutoff." : "Withdrawals to a linked bank usually arrive in 1–2 business days."} Demo only — ${esc(profileUser().name)}.</p>`;
+      <p class="disclaimer">Demo only — ${esc(profileUser().name)}.</p>`;
     },
     mount(el) {
-      const fxBox = el.querySelector("[data-fx]");
+      const rerender = () => {
+        el.innerHTML = this.render();
+      };
       const refreshFx = () => {
-        if (!fxBox) return;
+        const box = el.querySelector("[data-fx]");
+        if (!box) return;
         const from = el.querySelector('[name="from"]')?.value || "EUR";
         const to = el.querySelector('[name="to"]')?.value || "USD";
         const amt = parseFloat(el.querySelector('[name="amt"]')?.value) || 0;
         const rate = convert(1, from, to);
         const out = amt * rate * 0.9994;
-        fxBox.innerHTML = `${kv("Rate", `1 ${from} = ${fmtNum(rate, 5)} ${to}`)}${kv("You receive (est.)", fmtMoneyAlways(out, to))}${kv("Spread / comm.", fmtMoneyAlways(amt * rate * 0.0006, to))}`;
+        box.innerHTML = `${kv("Rate", `1 ${from} = ${fmtNum(rate, 5)} ${to}`)}${kv("You receive (est.)", fmtMoneyAlways(out, to))}${kv("Spread / comm.", fmtMoneyAlways(amt * rate * 0.0006, to))}`;
       };
       refreshFx();
       el.addEventListener("input", refreshFx);
       el.addEventListener("change", refreshFx);
       const onClick = async (e) => {
+        if (kind === "withdraw" || kind === "deposit") {
+          if (e.target.closest("[data-action='pick-account']")) {
+            openAccountPicker();
+            return;
+          }
+          if (e.target.closest("[data-action='toggle-acct']")) {
+            withdrawAcctRevealed = !withdrawAcctRevealed;
+            rerender();
+            return;
+          }
+          const ccyBtn = e.target.closest("[data-ccy]");
+          if (ccyBtn) {
+            withdrawCcy = ccyBtn.dataset.ccy;
+            rerender();
+            return;
+          }
+          if (e.target.closest("[data-action='wd-amount']")) {
+            const copy = fundsCopy(kind);
+            const next = await promptSheet({
+              title: "Amount",
+              label: `${copy.amountLabel} (${withdrawCcy})`,
+              value: withdrawAmt ? String(withdrawAmt) : "",
+              placeholder: "0.00",
+              confirmLabel: "Set",
+              type: "number",
+            });
+            if (next == null) return;
+            const n = parseFloat(String(next).replace(",", "."));
+            if (!Number.isFinite(n) || n < 0) return toast("Enter a valid amount", { type: "error" });
+            withdrawAmt = n;
+            rerender();
+            return;
+          }
+          if (e.target.closest("[data-action='wd-continue']")) {
+            return;
+          }
+          if (e.target.closest("[data-method]")) {
+            return;
+          }
+        }
         if (!e.target.closest("[data-submit]")) return;
         const accountId = el.querySelector('[name="account"]')?.value || defaultAcc()?.id;
         const amt = parseFloat(el.querySelector('[name="amt"]')?.value);
@@ -176,7 +313,12 @@ export function TransferForm(kind) {
           acc.cash[ccy] = (acc.cash[ccy] || 0) + (isIn ? amt : -amt);
           update(() => {}, "accounts");
         }
-        pushTx(accountId, isIn ? "Deposit" : "Withdrawal", `${isIn ? "Deposit" : "Withdrawal"} · ${BANKS.find((b) => b.id === el.querySelector('[name="bank"]')?.value)?.name || "Bank"}`, isIn ? amt : -amt, ccy);
+        const bankId = el.querySelector('[name="bank"]')?.value;
+        const bankName =
+          BANK_METHODS.find((b) => b.id === bankId)?.name ||
+          BANKS.find((b) => b.id === bankId)?.name ||
+          "Bank";
+        pushTx(accountId, isIn ? "Deposit" : "Withdrawal", `${isIn ? "Deposit" : "Withdrawal"} · ${bankName}`, isIn ? amt : -amt, ccy);
         toast(isIn ? "Deposit requested" : "Withdrawal requested", { type: "success" });
         navigate("/transactions");
       };

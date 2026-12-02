@@ -2,7 +2,7 @@
   "livePreview.openPreviewTarget": "Embedded Preview",
   "livePreview.useIntegratedBrowser": true,
   "livePreview.autoRefreshPreview": "On All Changes in Editor",
-  "livePreview.portNumber": 3000,
+  "livePreview.portNumber": 3005,
   "livePreview.defaultPreviewPath": "/",
-  "mobile-preview.url": "http://localhost:3000"
+  "mobile-preview.url": "http://localhost:3005"
 }

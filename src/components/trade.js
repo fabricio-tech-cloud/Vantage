@@ -11,6 +11,7 @@ import { esc, haptic } from "../util/dom.js";
 import { navigate } from "../router.js";
 
 function tick(q) {
+  if (q.sym === "XAUUSD") return 0.05;
   if (q.type === "CASH") return 0.00005;
   if (q.type === "CRYPTO") return q.price > 1000 ? 1 : 0.01;
   return 0.01;
@@ -30,7 +31,7 @@ export function openOrderTicket({ sym, side = "BUY", accountId, qty, orderId = n
     sym,
     side,
     accountId: defaultAcc,
-    qty: qty ?? (q.type === "CRYPTO" ? 0.01 : q.type === "CASH" ? 1000 : 10),
+    qty: qty ?? (q.sym === "XAUUSD" ? 1 : q.type === "CRYPTO" ? 0.01 : q.type === "CASH" ? 1000 : 10),
     type: type || state.settings.defaultOrderType,
     limit: limit ?? round(side === "BUY" ? bid : ask, t),
     stop: stop ?? round(side === "BUY" ? q.price * 1.02 : q.price * 0.98, t),

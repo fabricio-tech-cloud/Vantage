@@ -3,39 +3,188 @@ import { topbar, row, section, toggle, select } from "../components/ui.js";
 import { I, avatar } from "../components/icons.js";
 import { confirmSheet, toast } from "../components/sheet.js";
 import { esc } from "../util/dom.js";
-import { navigate } from "../router.js";
+import { navigate, refresh } from "../router.js";
 
 const CCYS = ["USD", "EUR", "CHF", "GBP"].map((c) => ({ id: c, label: c }));
+
+const HUB_ITEMS = [
+  { id: "account", icon: "user", title: "Account Settings", sub: "Profile, Permissions, Login & More", href: "/settings/account" },
+  { id: "trading", icon: "petals", title: "Trading Settings", sub: "Configuration for Trading", href: "/settings/trading" },
+  { id: "display", icon: "display", title: "Display", sub: "Themes, Charts & Graph Scale", href: "/settings/display" },
+  { id: "notifications", icon: "bell", title: "Notifications", sub: "Alerts & App Notifications", href: "/settings/notifications" },
+  { id: "security", icon: "lock", title: "Security", sub: "Password, Biometrics & Trusted Devices", href: "/settings/security" },
+  { id: "localization", icon: "globe", title: "Localization", sub: "Language & Region Settings", href: "/settings/localization" },
+  { id: "advanced", icon: "wrench", title: "Advanced", sub: "Features & Settings for Power Users", href: "/settings/advanced" },
+];
+
+let settingsQuery = "";
 
 export function SettingsHub() {
   return {
     nav: "account",
+    cls: "screen--settings",
+    render() {
+      const q = settingsQuery.trim().toLowerCase();
+      const items = HUB_ITEMS.filter(
+        (it) => !q || it.title.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q)
+      );
+      return `<section class="settings-hub">
+        <header class="settings-head">
+          <h1>Settings</h1>
+          <button type="button" class="settings-help" data-href="/settings/help" aria-label="Help">${I.helpFill()}</button>
+        </header>
+        <div class="settings-search">
+          <span class="settings-search-icon" aria-hidden="true">${I.search()}</span>
+          <input class="settings-search-input" type="search" name="settings-q" value="${esc(settingsQuery)}" placeholder="Search Settings" autocomplete="off" />
+          ${settingsQuery ? `<button type="button" class="settings-search-clear" data-action="clear-search" aria-label="Clear">${I.close()}</button>` : ""}
+        </div>
+        <div class="settings-list">
+          ${items.length
+            ? items
+                .map(
+                  (it) => `<button type="button" class="settings-row" data-href="${it.href}">
+              <span class="settings-row-icon">${I[it.icon]()}</span>
+              <span class="settings-row-main">
+                <span class="settings-row-title">${esc(it.title)}</span>
+                <span class="settings-row-sub">${esc(it.sub)}</span>
+              </span>
+              <span class="settings-row-chev">${I.chevR()}</span>
+            </button>`
+                )
+                .join("")
+            : `<p class="settings-empty muted">No matching settings</p>`}
+        </div>
+        <footer class="settings-foot">
+          <p>IBKR Mobile</p>
+          <p>Version: 0.1.0</p>
+        </footer>
+      </section>`;
+    },
+    mount(el) {
+      const onInput = (e) => {
+        if (e.target.name !== "settings-q") return;
+        settingsQuery = e.target.value;
+        const clear = el.querySelector("[data-action='clear-search']");
+        if (settingsQuery && !clear) refresh("settings-q");
+        else if (!settingsQuery && clear) refresh("settings-q");
+        else {
+          const list = el.querySelector(".settings-list");
+          if (!list) return;
+          const q = settingsQuery.trim().toLowerCase();
+          const items = HUB_ITEMS.filter(
+            (it) => !q || it.title.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q)
+          );
+          list.innerHTML = items.length
+            ? items
+                .map(
+                  (it) => `<button type="button" class="settings-row" data-href="${it.href}">
+              <span class="settings-row-icon">${I[it.icon]()}</span>
+              <span class="settings-row-main">
+                <span class="settings-row-title">${esc(it.title)}</span>
+                <span class="settings-row-sub">${esc(it.sub)}</span>
+              </span>
+              <span class="settings-row-chev">${I.chevR()}</span>
+            </button>`
+                )
+                .join("")
+            : `<p class="settings-empty muted">No matching settings</p>`;
+        }
+      };
+      const onClick = (e) => {
+        if (e.target.closest("[data-action='clear-search']")) {
+          settingsQuery = "";
+          refresh("settings-clear");
+        }
+      };
+      el.addEventListener("input", onInput);
+      el.addEventListener("click", onClick);
+      return () => {
+        el.removeEventListener("input", onInput);
+        el.removeEventListener("click", onClick);
+      };
+    },
+  };
+}
+
+export function AccountSettings() {
+  return {
+    nav: "account",
+    render() {
+      return `${topbar({ left: "back", title: "Account Settings" })}
+      <div class="list card sec">
+        ${row({ icon: I.user(), title: "Profile", sub: profileUser().email, href: "/settings/profile" })}
+        ${row({ icon: I.shield(), title: "Trading permissions", sub: "Stocks, options, forex, crypto", href: "/settings/permissions" })}
+        ${row({ icon: I.lock(), title: "Login & security", sub: "Face ID, 2FA, devices", href: "/settings/security" })}
+        ${row({ icon: I.help(), title: "Help & support", href: "/settings/help" })}
+      </div>`;
+    },
+  };
+}
+
+export function TradingSettings() {
+  return {
+    nav: "account",
     render() {
       const s = state.settings;
-      const USER = profileUser();
-      return `${topbar({ left: "back", title: "Settings" })}
-      <div class="list card sec">
-        ${row({ icon: I.user(), title: "Profile", sub: USER.email, href: "/settings/profile" })}
-        ${row({ icon: I.lock(), title: "Security", sub: "Face ID, 2FA, devices", href: "/settings/security" })}
-        ${row({ icon: I.bell(), title: "Notifications", href: "/settings/notifications" })}
-        ${row({ icon: I.shield(), title: "Trading permissions", href: "/settings/permissions" })}
-        ${row({ icon: I.bolt(), title: "Market data", href: "/settings/marketdata" })}
-        ${row({ icon: I.help(), title: "Help & support", href: "/settings/help" })}
-      </div>
-      ${section("Display", `<div class="list card">
-        <div class="row row--plain"><span class="row-main"><span class="row-title">Display currency</span></span>${select("ccy", CCYS, s.displayCcy, 'data-setting="displayCcy"')}</div>
-        <div class="row row--plain"><span class="row-main"><span class="row-title">Hide balances</span><span class="row-sub">Mask Net Liq on Home</span></span>${toggle("hide", s.hideBalances, 'data-setting="hideBalances"')}</div>
-        ${isAdmin() ? `<div class="row row--plain"><span class="row-main"><span class="row-title">Show client split on Home</span></span>${toggle("break", s.showClientBreakdown, 'data-setting="showClientBreakdown"')}</div>` : ""}
-      </div>`)}
-      ${section("Orders", `<div class="list card">
+      return `${topbar({ left: "back", title: "Trading Settings" })}
+      ${section(
+        "Orders",
+        `<div class="list card">
         <div class="row row--plain"><span class="row-main"><span class="row-title">Default order type</span></span>${select("ot", [{ id: "MKT", label: "Market" }, { id: "LMT", label: "Limit" }, { id: "STP", label: "Stop" }], s.defaultOrderType, 'data-setting="defaultOrderType"')}</div>
         <div class="row row--plain"><span class="row-main"><span class="row-title">Default time in force</span></span>${select("tif", [{ id: "DAY", label: "Day" }, { id: "GTC", label: "GTC" }], s.defaultTif, 'data-setting="defaultTif"')}</div>
         <div class="row row--plain"><span class="row-main"><span class="row-title">Allow outside RTH by default</span></span>${toggle("rth", s.outsideRth, 'data-setting="outsideRth"')}</div>
         <div class="row row--plain"><span class="row-main"><span class="row-title">Confirm orders</span></span>${toggle("conf", s.confirmOrders, 'data-setting="confirmOrders"')}</div>
-      </div>`)}
+      </div>`
+      )}`;
+    },
+    mount: bindSettings,
+  };
+}
+
+export function DisplaySettings() {
+  return {
+    nav: "account",
+    render() {
+      const s = state.settings;
+      return `${topbar({ left: "back", title: "Display" })}
+      <div class="list card sec">
+        <div class="row row--plain"><span class="row-main"><span class="row-title">Display currency</span></span>${select("ccy", CCYS, s.displayCcy, 'data-setting="displayCcy"')}</div>
+        <div class="row row--plain"><span class="row-main"><span class="row-title">Hide balances</span><span class="row-sub">Mask Net Liq on Home</span></span>${toggle("hide", s.hideBalances, 'data-setting="hideBalances"')}</div>
+        ${isAdmin() ? `<div class="row row--plain"><span class="row-main"><span class="row-title">Show client split on Home</span></span>${toggle("break", s.showClientBreakdown, 'data-setting="showClientBreakdown"')}</div>` : ""}
+        <div class="row row--plain"><span class="row-main"><span class="row-title">Theme</span><span class="row-sub">Dark</span></span><span class="muted small">On</span></div>
+      </div>`;
+    },
+    mount: bindSettings,
+  };
+}
+
+export function LocalizationSettings() {
+  return {
+    nav: "account",
+    render() {
+      return `${topbar({ left: "back", title: "Localization" })}
+      <div class="list card sec">
+        ${row({ icon: I.globe(), title: "Language", sub: "English", chevron: false })}
+        ${row({ icon: I.flag(), title: "Region", sub: "Switzerland", chevron: false })}
+        ${row({ icon: I.clock(), title: "Time zone", sub: "Europe/Zurich", chevron: false })}
+      </div>
+      <p class="disclaimer">Language packs are fixed in this demo.</p>`;
+    },
+  };
+}
+
+export function AdvancedSettings() {
+  return {
+    nav: "account",
+    render() {
+      return `${topbar({ left: "back", title: "Advanced" })}
+      <div class="list card sec">
+        ${row({ icon: I.bolt(), title: "Market data", sub: "Subscriptions & quotes", href: "/settings/marketdata" })}
+        ${row({ icon: I.help(), title: "Help & support", href: "/settings/help" })}
+      </div>
       <div class="sec">
         <button class="btn btn-ghost btn-block" data-action="reset">Reset demo data</button>
-        <p class="disclaimer">IBKR mobile clone · demo · v0.2.0</p>
+        <p class="disclaimer">IBKR mobile clone · demo · v0.1.0</p>
       </div>`;
     },
     mount: bindSettings,
@@ -214,5 +363,3 @@ function bindSettings(el) {
     el.removeEventListener("click", onClick);
   };
 }
-
-void toast;

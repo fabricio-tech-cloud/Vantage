@@ -53,7 +53,7 @@ export function QuoteHome() {
 
 export function Markets() {
   return {
-    nav: null,
+    nav: "markets",
     render(params) {
       const tab = params.tab || "indices";
       mktTab = tab;
@@ -210,39 +210,11 @@ export function Notifications() {
   return {
     nav: "account",
     render() {
-      const list = state.notifications;
       return `${topbar({
         left: "back",
         title: "Notifications",
-        right: list.some((n) => !n.read) ? `<button class="link" data-action="read">Mark all read</button>` : "",
       })}
-      ${
-        list.length
-          ? `<div class="list card sec">${list
-              .map(
-                (n) => `<button class="row ${n.read ? "" : "unread"}" data-n="${n.id}" data-href="${esc(n.route || "/home")}">
-                <span class="row-icon">${I.bell()}</span>
-                <span class="row-main"><span class="row-title">${esc(n.title)}</span><span class="row-sub">${esc(n.body)} · ${relTime(n.t)}</span></span>
-              </button>`
-              )
-              .join("")}</div>`
-          : empty("bell", "You're all caught up")
-      }`;
-    },
-    mount(el) {
-      const onClick = (e) => {
-        if (e.target.closest("[data-action='read']")) {
-          update((s) => s.notifications.forEach((n) => (n.read = true)), "notify");
-          return;
-        }
-        const r = e.target.closest("[data-n]");
-        if (r) update((s) => {
-          const n = s.notifications.find((x) => x.id === r.dataset.n);
-          if (n) n.read = true;
-        }, "notify");
-      };
-      el.addEventListener("click", onClick);
-      return () => el.removeEventListener("click", onClick);
+      ${empty("bell", "No notifications", "In the last 90 days no notifications were found.")}`;
     },
   };
 }
