@@ -109,22 +109,6 @@ function isPwaMode() {
   );
 }
 
-/** Real phone/tablet — never show the desktop iPhone bezel mockup. */
-function isDeviceShell() {
-  if (isPwaMode()) return true;
-  if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "")) return true;
-  if (window.matchMedia("(max-width: 900px)").matches) return true;
-  if (window.matchMedia("(hover: none) and (pointer: coarse)").matches) return true;
-  return false;
-}
-
-function syncShellMode() {
-  const pwa = isPwaMode();
-  const device = isDeviceShell();
-  root.classList.toggle("pwa", pwa);
-  root.classList.toggle("device", device);
-}
-
 /*
  * Full layout viewport height for the app shell.
  * Do NOT use visualViewport.height — too short on iOS PWA/Safari.
@@ -136,11 +120,6 @@ function syncViewportHeight() {
 
 /** If env(safe-area-inset-*) is 0 on a notched phone, force a usable fallback. */
 function syncSafeAreaFallback() {
-  if (!root.classList.contains("device")) {
-    root.style.setProperty("--safe-top-fb", "0px");
-    root.style.setProperty("--safe-bottom-fb", "0px");
-    return;
-  }
   const probe = document.createElement("div");
   probe.setAttribute("aria-hidden", "true");
   probe.style.cssText =
@@ -156,26 +135,19 @@ function syncSafeAreaFallback() {
   const short = Math.min(screen.width, screen.height);
   const long = Math.max(screen.width, screen.height);
   const likelyNotch = short >= 375 && long >= 780;
-  root.style.setProperty("--safe-top-fb", top < 1 && likelyNotch ? "47px" : "0px");
-  root.style.setProperty("--safe-bottom-fb", bottom < 1 && likelyNotch ? "34px" : "0px");
+  const onPhone = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") || isPwaMode();
+  root.style.setProperty("--safe-top-fb", onPhone && top < 1 && likelyNotch ? "47px" : "0px");
+  root.style.setProperty("--safe-bottom-fb", onPhone && bottom < 1 && likelyNotch ? "34px" : "0px");
 }
 
 function syncViewportLayout() {
-  syncShellMode();
+  root.classList.toggle("pwa", isPwaMode());
   syncViewportHeight();
   syncSafeAreaFallback();
 }
 syncViewportLayout();
 window.addEventListener("resize", syncViewportLayout);
 window.addEventListener("orientationchange", () => setTimeout(syncViewportLayout, 80));
-
-function tickClock() {
-  const el = document.getElementById("phone-time");
-  if (!el) return;
-  el.textContent = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: false });
-}
-tickClock();
-setInterval(tickClock, 15000);
 
 function syncNav(view, path) {
   const nav = document.getElementById("nav");

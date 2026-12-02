@@ -26,30 +26,14 @@
         var root = document.documentElement;
         var h = Math.round(Math.max(window.innerHeight || 0, root.clientHeight || 0));
         if (h) root.style.setProperty("--vvh", h + "px");
-        var ua = navigator.userAgent || "";
-        var pwa = !!(navigator.standalone || window.matchMedia("(display-mode: standalone)").matches);
-        var device =
-          pwa ||
-          /iPhone|iPad|iPod|Android/i.test(ua) ||
-          window.matchMedia("(max-width: 900px)").matches ||
-          window.matchMedia("(hover: none) and (pointer: coarse)").matches;
-        if (pwa) root.classList.add("pwa");
-        if (device) root.classList.add("device");
+        if (navigator.standalone || window.matchMedia("(display-mode: standalone)").matches) {
+          root.classList.add("pwa");
+        }
       })();
     </script>
   </head>
   <body>
     <div class="phone" id="phone">
-      <div class="phone-status" aria-hidden="true">
-        <span class="phone-time" id="phone-time">9:41</span>
-        <span class="phone-island"></span>
-        <span class="phone-stats">
-          <i class="sig"></i>
-          <i class="wifi"></i>
-          <i class="bat"></i>
-        </span>
-      </div>
-
       <div class="app" id="app">
         <main class="screen" id="view"></main>
         <div id="overlays"></div>
@@ -108,8 +92,6 @@
           </button>
         </nav>
       </div>
-
-      <div class="phone-home" aria-hidden="true"></div>
     </div>
 
     <script type="module" src="/main.js"></script>
