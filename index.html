@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="/styles.css" />
     <script>
       (function () {
-        var h = Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight || 0);
+        var h = Math.round(Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0));
         if (h) document.documentElement.style.setProperty("--vvh", h + "px");
         if (navigator.standalone || window.matchMedia("(display-mode: standalone)").matches) {
           document.documentElement.classList.add("pwa");

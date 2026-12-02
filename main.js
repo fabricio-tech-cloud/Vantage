@@ -105,14 +105,16 @@ const isPwa =
   window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
 if (isPwa) document.documentElement.classList.add("pwa");
 
-/* Real-device viewport height (iOS PWA/Safari often mis-resolves 100%/100vh) */
+/*
+ * Full layout viewport height for the app shell.
+ * Do NOT use visualViewport.height — on iOS Home Screen PWAs it is often
+ * shorter than the screen and leaves a gap under the bottom nav.
+ */
 function syncViewportHeight() {
-  const vv = window.visualViewport;
-  const h = Math.round(vv?.height || window.innerHeight || document.documentElement.clientHeight);
-  document.documentElement.style.setProperty("--vvh", `${h}px`);
-  if (vv) {
-    document.documentElement.style.setProperty("--vv-offset-top", `${Math.round(vv.offsetTop || 0)}px`);
-  }
+  const h = Math.round(
+    Math.max(window.innerHeight || 0, document.documentElement?.clientHeight || 0)
+  );
+  if (h > 0) document.documentElement.style.setProperty("--vvh", `${h}px`);
 }
 
 /** If env(safe-area-inset-*) reads as 0 on a notched phone, force a usable fallback. */
@@ -145,8 +147,6 @@ function syncViewportLayout() {
 syncViewportLayout();
 window.addEventListener("resize", syncViewportLayout);
 window.addEventListener("orientationchange", () => setTimeout(syncViewportLayout, 80));
-window.visualViewport?.addEventListener("resize", syncViewportHeight);
-window.visualViewport?.addEventListener("scroll", syncViewportHeight);
 
 function tickClock() {
   const el = document.getElementById("phone-time");

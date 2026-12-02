@@ -35,9 +35,8 @@
   --home-pad: 18px;
   --nav-pad-bottom: max(var(--home-pad), var(--safe-bottom));
   --nav-total: calc(var(--nav-h) + var(--nav-pad-bottom));
-  /* Set from JS via visualViewport; fallbacks for first paint */
+  /* Set from JS via innerHeight; CSS fallbacks for first paint */
   --vvh: 100dvh;
-  --vv-offset-top: 0px;
 }
 
 *,
@@ -267,7 +266,7 @@ img {
   display: none;
 }
 
-/* Real phone (Safari + PWA): fill the actual visible viewport */
+/* Real phone (Safari + PWA): fill the full screen, not visualViewport */
 @media (max-width: 480px) {
   :root {
     --home-pad: 0px;
@@ -275,6 +274,9 @@ img {
     --nav-total: calc(var(--nav-h) + var(--nav-pad-bottom));
   }
   html {
+    height: 100%;
+    height: -webkit-fill-available;
+    height: 100dvh;
     height: var(--vvh);
     overflow: hidden;
     overscroll-behavior: none;
@@ -285,23 +287,19 @@ img {
     margin: 0;
     padding: 0;
     width: 100%;
+    min-height: 100%;
+    min-height: -webkit-fill-available;
+    min-height: 100dvh;
     height: var(--vvh);
-    min-height: var(--vvh);
     overflow: hidden;
     overscroll-behavior: none;
     background: #161618;
-    position: fixed;
-    top: var(--vv-offset-top);
-    left: 0;
-    right: 0;
   }
   .phone {
     position: fixed;
-    top: var(--vv-offset-top);
-    left: 0;
-    right: 0;
+    inset: 0;
     width: 100%;
-    height: var(--vvh);
+    height: auto;
     max-height: none;
     border-radius: 0;
     box-shadow: none;
@@ -335,9 +333,11 @@ img {
   :root {
     --home-pad: 0px;
   }
-  html,
-  body {
+  html {
     width: 100%;
+    height: 100%;
+    height: -webkit-fill-available;
+    height: 100dvh;
     height: var(--vvh);
     overflow: hidden;
     overscroll-behavior: none;
@@ -347,19 +347,22 @@ img {
   }
   body {
     display: block;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    min-height: -webkit-fill-available;
+    min-height: 100dvh;
+    height: var(--vvh);
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #161618;
   }
   .phone {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    inset: 0;
     width: 100%;
-    height: var(--vvh);
+    height: auto;
     max-height: none;
     border-radius: 0;
     box-shadow: none;
@@ -389,10 +392,10 @@ img {
 /* iOS legacy standalone detection (Add to Home Screen) */
 html.pwa {
   --home-pad: 0px;
-}
-html.pwa,
-html.pwa body {
   width: 100%;
+  height: 100%;
+  height: -webkit-fill-available;
+  height: 100dvh;
   height: var(--vvh);
   overflow: hidden;
   overscroll-behavior: none;
@@ -402,19 +405,22 @@ html.pwa body {
 }
 html.pwa body {
   display: block;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  min-height: -webkit-fill-available;
+  min-height: 100dvh;
+  height: var(--vvh);
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #161618;
 }
 html.pwa .phone {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   width: 100%;
-  height: var(--vvh);
+  height: auto;
   max-height: none;
   border-radius: 0;
   box-shadow: none;
