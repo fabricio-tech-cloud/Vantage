@@ -323,27 +323,10 @@ img {
     overflow: hidden;
   }
   .bottom-nav {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    height: auto;
-    min-height: var(--nav-h);
-    padding: 4px 2px 0;
     padding-bottom: var(--safe-bottom);
-    background: #161618;
-    z-index: 40;
-  }
-  .restrict-banner {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: calc(var(--nav-h) + var(--safe-bottom));
-    z-index: 41;
   }
   .toast {
-    bottom: calc(var(--nav-h) + var(--restrict-h) + var(--safe-bottom) + 10px);
+    bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--restrict-h) + 10px);
   }
 }
 
@@ -396,27 +379,10 @@ img {
     background: #161618;
   }
   .bottom-nav {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    height: auto;
-    min-height: var(--nav-h);
-    padding: 4px 2px 0;
     padding-bottom: var(--safe-bottom);
-    background: #161618;
-    z-index: 40;
-  }
-  .restrict-banner {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: calc(var(--nav-h) + var(--safe-bottom));
-    z-index: 41;
   }
   .toast {
-    bottom: calc(var(--nav-h) + var(--restrict-h) + var(--safe-bottom) + 10px);
+    bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--restrict-h) + 10px);
   }
 }
 
@@ -468,27 +434,10 @@ html.pwa .app {
   background: #161618;
 }
 html.pwa .bottom-nav {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: auto;
-  min-height: var(--nav-h);
-  padding: 4px 2px 0;
   padding-bottom: var(--safe-bottom);
-  background: #161618;
-  z-index: 40;
-}
-html.pwa .restrict-banner {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--nav-h) + var(--safe-bottom));
-  z-index: 41;
 }
 html.pwa .toast {
-  bottom: calc(var(--nav-h) + var(--restrict-h) + var(--safe-bottom) + 10px);
+  bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--restrict-h) + 10px);
 }
 
 /* ---------- topbar ---------- */
@@ -664,8 +613,8 @@ html.pwa .toast {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding: 0 0 calc(var(--nav-total) + var(--restrict-h) + 28px);
-  scroll-padding-bottom: calc(var(--nav-total) + var(--restrict-h) + 20px);
+  padding: 0 0 12px;
+  scroll-padding-bottom: 16px;
   scrollbar-width: none;
 }
 
@@ -674,20 +623,11 @@ html.pwa .toast {
 }
 
 .screen.has-nav {
-  padding-bottom: calc(var(--nav-h) + var(--nav-pad-bottom) + var(--restrict-h) + 12px);
+  padding-bottom: 12px;
 }
 
 .screen.has-tradebar {
-  padding-bottom: calc(var(--nav-h) + var(--nav-pad-bottom) + var(--restrict-h) + 72px);
-}
-
-@media (max-width: 480px), (display-mode: standalone) {
-  .screen.has-nav {
-    padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--restrict-h) + 12px);
-  }
-  .screen.has-tradebar {
-    padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--restrict-h) + 72px);
-  }
+  padding-bottom: 72px;
 }
 
 .app.no-nav .screen {
@@ -707,13 +647,11 @@ html.pwa .toast {
   }
 }
 
-/* ---------- restrict banner + bottom nav ---------- */
+/* ---------- restrict banner + bottom nav (in-flow, pinned by flex) ---------- */
 .restrict-banner {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: var(--nav-total);
+  position: relative;
   z-index: 16;
+  flex-shrink: 0;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -754,15 +692,14 @@ html.pwa .toast {
 }
 
 .bottom-nav {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: relative;
   z-index: 15;
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   align-content: start;
-  min-height: var(--nav-total);
+  width: 100%;
+  min-height: var(--nav-h);
   height: auto;
   padding: 4px 2px 0;
   padding-bottom: var(--nav-pad-bottom);
@@ -2385,7 +2322,7 @@ html.pwa .toast {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.55rem;
-  padding: 0.7rem 1rem calc(0.7rem + var(--safe-bottom));
+  padding: 0.7rem 1rem;
   background: var(--bg);
   z-index: 8;
 }
@@ -3020,7 +2957,7 @@ html.pwa .toast {
 
 /* ---------- settings hub ---------- */
 .screen--settings {
-  padding-bottom: calc(var(--nav-h) + 12px);
+  padding-bottom: 12px;
 }
 
 .settings-hub {
@@ -3624,7 +3561,7 @@ html.pwa .toast {
 .toast {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--nav-h) + 18px);
+  bottom: calc(var(--nav-h) + var(--nav-pad-bottom) + var(--restrict-h) + 10px);
   transform: translateX(-50%) translateY(12px);
   z-index: 50;
   display: none;
@@ -3685,7 +3622,7 @@ html.pwa .toast {
 
 @media (min-width: 481px) {
   .screen.has-tradebar {
-    padding-bottom: calc(var(--restrict-h) + 72px);
+    padding-bottom: 72px;
   }
 }
 
