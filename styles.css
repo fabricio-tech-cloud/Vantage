@@ -61,18 +61,19 @@ body {
 
 html {
   height: 100%;
+  height: 100svh;
   height: 100dvh;
-  height: -webkit-fill-available;
   overflow: hidden;
+  background: #161618;
 }
 
 body {
   display: block;
-  /* Fill via fixed shell — do not lock body to a short --vvh pixel height */
   min-height: 100%;
+  min-height: 100svh;
   min-height: 100dvh;
-  min-height: -webkit-fill-available;
   overflow: hidden;
+  background: #161618;
 }
 
 button,
@@ -136,15 +137,17 @@ img {
   flex: 1;
 }
 
-/* ---------- app shell: full viewport via inset only (no height:100% conflict) ---------- */
+/* ---------- app shell: edge-to-edge (notch + home indicator) ---------- */
 .phone {
   position: fixed;
   top: 0;
   right: 0;
   bottom: 0;
   left: 0;
-  width: auto;
-  height: auto;
+  width: 100%;
+  height: 100%;
+  height: 100svh;
+  height: 100dvh;
   margin: 0;
   border-radius: 0;
   box-shadow: none;
@@ -159,8 +162,10 @@ img {
   display: flex;
   flex-direction: column;
   width: 100%;
+  height: 100%;
   min-height: 0;
   margin: 0;
+  /* Top safe-area: paint under notch, push content below Dynamic Island */
   padding-top: constant(safe-area-inset-top, 0px);
   padding-top: env(safe-area-inset-top, 0px);
   padding-top: max(env(safe-area-inset-top, 0px), var(--safe-top-fb));
@@ -358,7 +363,8 @@ img {
 }
 
 .screen.has-nav {
-  padding-bottom: 12px;
+  /* room for fixed restrict banner + bottom nav (incl. safe-area) */
+  padding-bottom: calc(var(--restrict-h) + var(--nav-total) + 12px);
 }
 
 .screen.has-tradebar {
@@ -382,11 +388,13 @@ img {
   }
 }
 
-/* ---------- restrict banner + bottom nav (in-flow, pinned by flex) ---------- */
+/* ---------- restrict banner + bottom nav (fixed to viewport edges) ---------- */
 .restrict-banner {
-  position: relative;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--nav-total);
   z-index: 16;
-  flex-shrink: 0;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -427,9 +435,11 @@ img {
 }
 
 .bottom-nav {
-  position: relative;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 15;
-  flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   align-content: start;
@@ -437,6 +447,7 @@ img {
   min-height: var(--nav-h);
   height: auto;
   padding: 4px 2px 0;
+  /* Bottom safe-area: nav bg paints into home-indicator zone */
   padding-bottom: constant(safe-area-inset-bottom, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-bottom-fb));

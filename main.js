@@ -113,7 +113,7 @@ function isPwaMode() {
 function agentLog(hypothesisId, location, message, data) {
   const payload = {
     sessionId: "d349f5",
-    runId: "pre-fix-remote",
+    runId: "edge-fix-2.5",
     hypothesisId,
     location,
     message,
@@ -167,7 +167,7 @@ function renderLayoutHud(data) {
   }
   const vv = data.vv;
   hud.textContent = [
-    `r=${data.reason} pwa=${data.standalone || data.displayModeStandalone ? 1 : 0}`,
+    `v=2.5 r=${data.reason} pwa=${data.standalone || data.displayModeStandalone ? 1 : 0}`,
     `iH=${data.inner.h} vvH=${vv ? vv.h : "-"} scrH=${data.screen.h}`,
     `phH=${Math.round(data.phone.h)} phB=${Math.round(data.phone.b)} navB=${Math.round(data.nav.b)}`,
     `gapNavI=${Math.round(data.gapBelowNavVsInner)} gapPhI=${Math.round(data.gapBelowPhoneVsInner)}`,
