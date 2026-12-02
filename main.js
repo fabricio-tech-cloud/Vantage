@@ -100,32 +100,54 @@ const TABS = {
   markets: "/markets",
 };
 
-/* iOS “Add to Home Screen” opens as standalone web app */
-const isPwa =
-  window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
-if (isPwa) document.documentElement.classList.add("pwa");
+const root = document.documentElement;
+
+function isPwaMode() {
+  return (
+    window.navigator.standalone === true ||
+    window.matchMedia("(display-mode: standalone)").matches
+  );
+}
+
+/** Real phone/tablet — never show the desktop iPhone bezel mockup. */
+function isDeviceShell() {
+  if (isPwaMode()) return true;
+  if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "")) return true;
+  if (window.matchMedia("(max-width: 900px)").matches) return true;
+  if (window.matchMedia("(hover: none) and (pointer: coarse)").matches) return true;
+  return false;
+}
+
+function syncShellMode() {
+  const pwa = isPwaMode();
+  const device = isDeviceShell();
+  root.classList.toggle("pwa", pwa);
+  root.classList.toggle("device", device);
+}
 
 /*
  * Full layout viewport height for the app shell.
- * Do NOT use visualViewport.height — on iOS Home Screen PWAs it is often
- * shorter than the screen and leaves a gap under the bottom nav.
+ * Do NOT use visualViewport.height — too short on iOS PWA/Safari.
  */
 function syncViewportHeight() {
-  const h = Math.round(
-    Math.max(window.innerHeight || 0, document.documentElement?.clientHeight || 0)
-  );
-  if (h > 0) document.documentElement.style.setProperty("--vvh", `${h}px`);
+  const h = Math.round(Math.max(window.innerHeight || 0, root.clientHeight || 0));
+  if (h > 0) root.style.setProperty("--vvh", `${h}px`);
 }
 
-/** If env(safe-area-inset-*) reads as 0 on a notched phone, force a usable fallback. */
+/** If env(safe-area-inset-*) is 0 on a notched phone, force a usable fallback. */
 function syncSafeAreaFallback() {
+  if (!root.classList.contains("device")) {
+    root.style.setProperty("--safe-top-fb", "0px");
+    root.style.setProperty("--safe-bottom-fb", "0px");
+    return;
+  }
   const probe = document.createElement("div");
   probe.setAttribute("aria-hidden", "true");
   probe.style.cssText =
     "position:fixed;left:0;bottom:0;visibility:hidden;pointer-events:none;" +
     "padding-top:env(safe-area-inset-top,0px);" +
     "padding-bottom:env(safe-area-inset-bottom,0px);";
-  document.documentElement.appendChild(probe);
+  root.appendChild(probe);
   const cs = getComputedStyle(probe);
   const top = parseFloat(cs.paddingTop) || 0;
   const bottom = parseFloat(cs.paddingBottom) || 0;
@@ -134,13 +156,12 @@ function syncSafeAreaFallback() {
   const short = Math.min(screen.width, screen.height);
   const long = Math.max(screen.width, screen.height);
   const likelyNotch = short >= 375 && long >= 780;
-  const topFb = isPwa && top < 1 && likelyNotch ? "47px" : "0px";
-  const bottomFb = isPwa && bottom < 1 && likelyNotch ? "34px" : "0px";
-  document.documentElement.style.setProperty("--safe-top-fb", topFb);
-  document.documentElement.style.setProperty("--safe-bottom-fb", bottomFb);
+  root.style.setProperty("--safe-top-fb", top < 1 && likelyNotch ? "47px" : "0px");
+  root.style.setProperty("--safe-bottom-fb", bottom < 1 && likelyNotch ? "34px" : "0px");
 }
 
 function syncViewportLayout() {
+  syncShellMode();
   syncViewportHeight();
   syncSafeAreaFallback();
 }

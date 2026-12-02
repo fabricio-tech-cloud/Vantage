@@ -266,132 +266,16 @@ img {
   display: none;
 }
 
-/* Real phone (Safari + PWA): fill the full screen, not visualViewport */
-@media (max-width: 480px) {
-  :root {
-    --home-pad: 0px;
-    --nav-pad-bottom: max(0px, var(--safe-bottom));
-    --nav-total: calc(var(--nav-h) + var(--nav-pad-bottom));
-  }
-  html {
-    height: 100%;
-    height: -webkit-fill-available;
-    height: 100dvh;
-    height: var(--vvh);
-    overflow: hidden;
-    overscroll-behavior: none;
-    background: #161618;
-  }
-  body {
-    display: block;
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    min-height: 100%;
-    min-height: -webkit-fill-available;
-    min-height: 100dvh;
-    height: var(--vvh);
-    overflow: hidden;
-    overscroll-behavior: none;
-    background: #161618;
-  }
-  .phone {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: auto;
-    max-height: none;
-    border-radius: 0;
-    box-shadow: none;
-    background: #161618;
-    overflow: hidden;
-  }
-  .phone-status,
-  .phone-home {
-    display: none !important;
-  }
-  .app {
-    margin: 0;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    padding-top: var(--safe-top);
-    padding-bottom: 0;
-    background: #161618;
-    overflow: hidden;
-  }
-  .bottom-nav {
-    padding-bottom: var(--safe-bottom);
-  }
-  .toast {
-    bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--restrict-h) + 10px);
-  }
-}
-
-/* iOS Home Screen / installed PWA (standalone) */
-@media (display-mode: standalone) {
-  :root {
-    --home-pad: 0px;
-  }
-  html {
-    width: 100%;
-    height: 100%;
-    height: -webkit-fill-available;
-    height: 100dvh;
-    height: var(--vvh);
-    overflow: hidden;
-    overscroll-behavior: none;
-    background: #161618;
-    margin: 0;
-    padding: 0;
-  }
-  body {
-    display: block;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-    min-height: 100%;
-    min-height: -webkit-fill-available;
-    min-height: 100dvh;
-    height: var(--vvh);
-    overflow: hidden;
-    overscroll-behavior: none;
-    background: #161618;
-  }
-  .phone {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: auto;
-    max-height: none;
-    border-radius: 0;
-    box-shadow: none;
-    background: #161618;
-  }
-  .phone-status,
-  .phone-home {
-    display: none !important;
-  }
-  .app {
-    margin: 0;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    padding-top: var(--safe-top);
-    padding-bottom: 0;
-    background: #161618;
-  }
-  .bottom-nav {
-    padding-bottom: var(--safe-bottom);
-  }
-  .toast {
-    bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--restrict-h) + 10px);
-  }
-}
-
-/* iOS legacy standalone detection (Add to Home Screen) */
+/*
+ * Real device (iPhone Safari, PWA, Android, touch):
+ * Kill the desktop iPhone bezel and fill the actual screen.
+ * Triggered by html.device / html.pwa (JS) and CSS media fallbacks.
+ */
+html.device,
 html.pwa {
   --home-pad: 0px;
+  --nav-pad-bottom: var(--safe-bottom);
+  --nav-total: calc(var(--nav-h) + var(--safe-bottom));
   width: 100%;
   height: 100%;
   height: -webkit-fill-available;
@@ -403,6 +287,8 @@ html.pwa {
   margin: 0;
   padding: 0;
 }
+
+html.device body,
 html.pwa body {
   display: block;
   width: 100%;
@@ -415,35 +301,107 @@ html.pwa body {
   overflow: hidden;
   overscroll-behavior: none;
   background: #161618;
+  place-items: unset;
 }
+
+html.device .phone,
 html.pwa .phone {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: auto;
-  max-height: none;
-  border-radius: 0;
-  box-shadow: none;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
   background: #161618;
+  overflow: hidden;
 }
+
+html.device .phone-status,
+html.device .phone-home,
 html.pwa .phone-status,
 html.pwa .phone-home {
   display: none !important;
 }
+
+html.device .app,
 html.pwa .app {
-  margin: 0;
+  margin: 0 !important;
   width: 100%;
   height: 100%;
   min-height: 0;
+  flex: 1;
   padding-top: var(--safe-top);
   padding-bottom: 0;
   background: #161618;
+  overflow: hidden;
 }
+
+html.device .bottom-nav,
 html.pwa .bottom-nav {
   padding-bottom: var(--safe-bottom);
 }
+
+html.device .toast,
 html.pwa .toast {
   bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--restrict-h) + 10px);
+}
+
+/* CSS-only fallback if JS class is missing */
+@media (max-width: 900px), (hover: none) and (pointer: coarse), (display-mode: standalone) {
+  :root {
+    --home-pad: 0px;
+    --nav-pad-bottom: var(--safe-bottom);
+    --nav-total: calc(var(--nav-h) + var(--safe-bottom));
+  }
+  html {
+    width: 100%;
+    height: 100%;
+    height: -webkit-fill-available;
+    height: 100dvh;
+    height: var(--vvh);
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #161618;
+  }
+  body {
+    display: block;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    min-height: -webkit-fill-available;
+    min-height: 100dvh;
+    height: var(--vvh);
+    overflow: hidden;
+    background: #161618;
+  }
+  .phone {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: hidden;
+  }
+  .phone-status,
+  .phone-home {
+    display: none !important;
+  }
+  .app {
+    margin: 0 !important;
+    width: 100%;
+    height: 100%;
+    padding-top: var(--safe-top);
+    padding-bottom: 0;
+  }
+  .bottom-nav {
+    padding-bottom: var(--safe-bottom);
+  }
 }
 
 /* ---------- topbar ---------- */

@@ -23,11 +23,18 @@
     <link rel="stylesheet" href="/styles.css" />
     <script>
       (function () {
-        var h = Math.round(Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0));
-        if (h) document.documentElement.style.setProperty("--vvh", h + "px");
-        if (navigator.standalone || window.matchMedia("(display-mode: standalone)").matches) {
-          document.documentElement.classList.add("pwa");
-        }
+        var root = document.documentElement;
+        var h = Math.round(Math.max(window.innerHeight || 0, root.clientHeight || 0));
+        if (h) root.style.setProperty("--vvh", h + "px");
+        var ua = navigator.userAgent || "";
+        var pwa = !!(navigator.standalone || window.matchMedia("(display-mode: standalone)").matches);
+        var device =
+          pwa ||
+          /iPhone|iPad|iPod|Android/i.test(ua) ||
+          window.matchMedia("(max-width: 900px)").matches ||
+          window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+        if (pwa) root.classList.add("pwa");
+        if (device) root.classList.add("device");
       })();
     </script>
   </head>
