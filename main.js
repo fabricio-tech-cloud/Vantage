@@ -100,6 +100,11 @@ const TABS = {
   markets: "/markets",
 };
 
+/* iOS “Add to Home Screen” opens as standalone web app */
+if (window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches) {
+  document.documentElement.classList.add("pwa");
+}
+
 function tickClock() {
   const el = document.getElementById("phone-time");
   if (!el) return;
