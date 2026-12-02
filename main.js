@@ -109,6 +109,110 @@ function isPwaMode() {
   );
 }
 
+// #region agent log
+function agentLog(hypothesisId, location, message, data) {
+  const payload = {
+    sessionId: "d349f5",
+    runId: "pre-fix",
+    hypothesisId,
+    location,
+    message,
+    data,
+    timestamp: Date.now(),
+  };
+  const body = JSON.stringify(payload);
+  // Same-origin (works from iPhone on LAN via Vite)
+  fetch("/__agent_debug", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "d349f5" },
+    body,
+  }).catch(() => {});
+  // Local ingest (works in desktop / Cursor browser)
+  fetch("http://127.0.0.1:7522/ingest/bbd82b41-f9ca-404e-b1e9-1cd167f817b0", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "d349f5" },
+    body,
+  }).catch(() => {});
+}
+
+function measureLayout(reason) {
+  const phone = document.getElementById("phone");
+  const app = document.getElementById("app");
+  const nav = document.getElementById("nav");
+  if (!phone || !app || !nav) {
+    agentLog("H-C", "main.js:measureLayout", "missing shell nodes", { reason });
+    return;
+  }
+  const pr = phone.getBoundingClientRect();
+  const ar = app.getBoundingClientRect();
+  const nr = nav.getBoundingClientRect();
+  const vv = window.visualViewport;
+  const pcs = getComputedStyle(phone);
+  const acs = getComputedStyle(app);
+  const ncs = getComputedStyle(nav);
+  const rcs = getComputedStyle(root);
+  const data = {
+    reason,
+    ua: navigator.userAgent,
+    standalone: !!navigator.standalone,
+    displayModeStandalone: window.matchMedia("(display-mode: standalone)").matches,
+    inner: { w: window.innerWidth, h: window.innerHeight },
+    client: { w: root.clientWidth, h: root.clientHeight },
+    screen: { w: screen.width, h: screen.height, availH: screen.availHeight },
+    vv: vv
+      ? { w: vv.width, h: vv.height, offsetTop: vv.offsetTop, offsetLeft: vv.offsetLeft, scale: vv.scale }
+      : null,
+    phone: { t: pr.top, b: pr.bottom, h: pr.height, w: pr.width },
+    app: { t: ar.top, b: ar.bottom, h: ar.height, padTop: acs.paddingTop },
+    nav: { t: nr.top, b: nr.bottom, h: nr.height, padBottom: ncs.paddingBottom },
+    phoneCSS: { position: pcs.position, top: pcs.top, bottom: pcs.bottom, height: pcs.height, width: pcs.width },
+    safe: {
+      top: rcs.getPropertyValue("--safe-top").trim(),
+      bottom: rcs.getPropertyValue("--safe-bottom").trim(),
+      topFb: rcs.getPropertyValue("--safe-top-fb").trim(),
+      bottomFb: rcs.getPropertyValue("--safe-bottom-fb").trim(),
+    },
+    // Gaps that prove underfill
+    gapBelowNavVsInner: window.innerHeight - nr.bottom,
+    gapBelowPhoneVsInner: window.innerHeight - pr.bottom,
+    gapBelowNavVsVV: vv ? vv.height + (vv.offsetTop || 0) - nr.bottom : null,
+    gapBelowPhoneVsScreen: screen.height - pr.bottom,
+    phoneShorterThanInner: pr.height + 1 < window.innerHeight,
+    navNotAtPhoneBottom: Math.abs(pr.bottom - nr.bottom) > 1,
+  };
+  agentLog("H-A", "main.js:measureLayout", "shell vs viewport", data);
+  agentLog("H-B", "main.js:measureLayout", "safe-area probe", {
+    reason,
+    safe: data.safe,
+    navPadBottom: data.nav.padBottom,
+    appPadTop: data.app.padTop,
+  });
+  agentLog("H-C", "main.js:measureLayout", "nav/app flex placement", {
+    reason,
+    navNotAtPhoneBottom: data.navNotAtPhoneBottom,
+    phoneH: data.phone.h,
+    appH: data.app.h,
+    navH: data.nav.h,
+  });
+  agentLog("H-D", "main.js:measureLayout", "viewport metrics mismatch", {
+    reason,
+    inner: data.inner,
+    vv: data.vv,
+    screen: data.screen,
+    client: data.client,
+    deltaInnerMinusVV: vv ? window.innerHeight - vv.height : null,
+    deltaScreenMinusInner: screen.height - window.innerHeight,
+  });
+  agentLog("H-E", "main.js:measureLayout", "phone computed box", {
+    reason,
+    phoneCSS: data.phoneCSS,
+    phoneRect: data.phone,
+    gapBelowPhoneVsInner: data.gapBelowPhoneVsInner,
+    phoneShorterThanInner: data.phoneShorterThanInner,
+  });
+}
+// #endregion
+
 /** If env(safe-area-inset-*) is 0 on a notched phone, force a usable fallback. */
 function syncSafeAreaFallback() {
   const probe = document.createElement("div");
@@ -129,15 +233,32 @@ function syncSafeAreaFallback() {
   const onPhone = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") || isPwaMode();
   root.style.setProperty("--safe-top-fb", onPhone && top < 1 && likelyNotch ? "47px" : "0px");
   root.style.setProperty("--safe-bottom-fb", onPhone && bottom < 1 && likelyNotch ? "34px" : "0px");
+  // #region agent log
+  agentLog("H-B", "main.js:syncSafeAreaFallback", "env insets + fallback", {
+    envTop: top,
+    envBottom: bottom,
+    likelyNotch,
+    onPhone,
+    topFb: root.style.getPropertyValue("--safe-top-fb"),
+    bottomFb: root.style.getPropertyValue("--safe-bottom-fb"),
+  });
+  // #endregion
 }
 
 function syncViewportLayout() {
   root.classList.toggle("pwa", isPwaMode());
   syncSafeAreaFallback();
+  // #region agent log
+  requestAnimationFrame(() => measureLayout("syncViewportLayout"));
+  // #endregion
 }
 syncViewportLayout();
 window.addEventListener("resize", syncViewportLayout);
 window.addEventListener("orientationchange", () => setTimeout(syncViewportLayout, 80));
+// #region agent log
+window.addEventListener("load", () => measureLayout("load"));
+setTimeout(() => measureLayout("t+1500"), 1500);
+// #endregion
 
 function syncNav(view, path) {
   const nav = document.getElementById("nav");
