@@ -131,6 +131,17 @@ function agentLog(hypothesisId, location, message, data) {
     headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "d349f5" },
     body,
   }).catch(() => {});
+  // Public HTTPS sink (phone/PWA can reach this after push/sync)
+  const remote = "https://webhook.site/c7bfd2f9-1ba6-47b1-9848-cba64d0e9b08";
+  fetch(remote, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain" },
+    body,
+    keepalive: true,
+  }).catch(() => {});
+  try {
+    navigator.sendBeacon?.(remote, new Blob([body], { type: "text/plain" }));
+  } catch (_) {}
   try {
     const key = "dbg_d349f5";
     const prev = JSON.parse(sessionStorage.getItem(key) || "[]");
@@ -147,10 +158,11 @@ function renderLayoutHud(data) {
     hud.id = "dbg-layout-hud";
     hud.setAttribute("aria-hidden", "true");
     hud.style.cssText =
-      "position:fixed;left:4px;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:99999;" +
-      "max-width:96vw;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.82);" +
-      "color:#0f0;font:11px/1.35 ui-monospace,Menlo,monospace;white-space:pre;" +
-      "pointer-events:none;box-shadow:0 0 0 1px rgba(0,255,0,.35)";
+      "position:fixed;left:0;right:0;top:0;z-index:99999;" +
+      "padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 8px;" +
+      "background:rgba(0,0,0,.88);color:#0f0;" +
+      "font:12px/1.35 ui-monospace,Menlo,monospace;white-space:pre;" +
+      "pointer-events:none;border-bottom:2px solid #0f0";
     document.body.appendChild(hud);
   }
   const vv = data.vv;
