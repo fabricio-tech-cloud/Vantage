@@ -113,7 +113,7 @@ function isPwaMode() {
 function agentLog(hypothesisId, location, message, data) {
   const payload = {
     sessionId: "d349f5",
-    runId: "pre-fix",
+    runId: "pre-fix-remote",
     hypothesisId,
     location,
     message,
@@ -121,18 +121,51 @@ function agentLog(hypothesisId, location, message, data) {
     timestamp: Date.now(),
   };
   const body = JSON.stringify(payload);
-  // Same-origin (works from iPhone on LAN via Vite)
   fetch("/__agent_debug", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "d349f5" },
     body,
   }).catch(() => {});
-  // Local ingest (works in desktop / Cursor browser)
   fetch("http://127.0.0.1:7522/ingest/bbd82b41-f9ca-404e-b1e9-1cd167f817b0", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "d349f5" },
     body,
   }).catch(() => {});
+  try {
+    const key = "dbg_d349f5";
+    const prev = JSON.parse(sessionStorage.getItem(key) || "[]");
+    prev.push(payload);
+    sessionStorage.setItem(key, JSON.stringify(prev.slice(-40)));
+  } catch (_) {}
+}
+
+/** On-device HUD: remote phone cannot reach local ingest; screenshot = evidence. */
+function renderLayoutHud(data) {
+  let hud = document.getElementById("dbg-layout-hud");
+  if (!hud) {
+    hud = document.createElement("div");
+    hud.id = "dbg-layout-hud";
+    hud.setAttribute("aria-hidden", "true");
+    hud.style.cssText =
+      "position:fixed;left:4px;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:99999;" +
+      "max-width:96vw;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.82);" +
+      "color:#0f0;font:11px/1.35 ui-monospace,Menlo,monospace;white-space:pre;" +
+      "pointer-events:none;box-shadow:0 0 0 1px rgba(0,255,0,.35)";
+    document.body.appendChild(hud);
+  }
+  const vv = data.vv;
+  hud.textContent = [
+    `r=${data.reason} pwa=${data.standalone || data.displayModeStandalone ? 1 : 0}`,
+    `iH=${data.inner.h} vvH=${vv ? vv.h : "-"} scrH=${data.screen.h}`,
+    `phH=${Math.round(data.phone.h)} phB=${Math.round(data.phone.b)} navB=${Math.round(data.nav.b)}`,
+    `gapNavI=${Math.round(data.gapBelowNavVsInner)} gapPhI=${Math.round(data.gapBelowPhoneVsInner)}`,
+    `gapNavVV=${data.gapBelowNavVsVV == null ? "-" : Math.round(data.gapBelowNavVsVV)}`,
+    `short=${data.phoneShorterThanInner ? 1 : 0} navOff=${data.navNotAtPhoneBottom ? 1 : 0}`,
+    `safeB=${data.safe.bottom||"?"} fbB=${data.safe.bottomFb||"?"} navPad=${data.nav.padBottom}`,
+    `css=${data.phoneCSS.position} t=${data.phoneCSS.top} b=${data.phoneCSS.bottom} h=${data.phoneCSS.height}`,
+  ].join("\n");
+  if (data.phoneEl) data.phoneEl.style.outline = data.phoneShorterThanInner ? "3px solid #f00" : "3px solid #0f0";
+  if (data.navEl) data.navEl.style.outline = data.navNotAtPhoneBottom ? "2px solid #ff0" : "2px solid #0ff";
 }
 
 function measureLayout(reason) {
@@ -172,15 +205,18 @@ function measureLayout(reason) {
       topFb: rcs.getPropertyValue("--safe-top-fb").trim(),
       bottomFb: rcs.getPropertyValue("--safe-bottom-fb").trim(),
     },
-    // Gaps that prove underfill
     gapBelowNavVsInner: window.innerHeight - nr.bottom,
     gapBelowPhoneVsInner: window.innerHeight - pr.bottom,
     gapBelowNavVsVV: vv ? vv.height + (vv.offsetTop || 0) - nr.bottom : null,
     gapBelowPhoneVsScreen: screen.height - pr.bottom,
     phoneShorterThanInner: pr.height + 1 < window.innerHeight,
     navNotAtPhoneBottom: Math.abs(pr.bottom - nr.bottom) > 1,
+    phoneEl: phone,
+    navEl: nav,
   };
-  agentLog("H-A", "main.js:measureLayout", "shell vs viewport", data);
+  renderLayoutHud(data);
+  const { phoneEl, navEl, ...logData } = data;
+  agentLog("H-A", "main.js:measureLayout", "shell vs viewport", logData);
   agentLog("H-B", "main.js:measureLayout", "safe-area probe", {
     reason,
     safe: data.safe,
