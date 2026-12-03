@@ -19,18 +19,12 @@
   --radius-pill: 8px;
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --mono: inherit;
-  /* constant() first for older iOS, then env() */
-  --safe-top-fb: 0px;
-  --safe-bottom-fb: 0px;
-  --safe-top: max(constant(safe-area-inset-top, 0px), var(--safe-top-fb));
-  --safe-top: max(env(safe-area-inset-top, 0px), var(--safe-top-fb));
-  --safe-bottom: max(constant(safe-area-inset-bottom, 0px), var(--safe-bottom-fb));
-  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-bottom-fb));
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
   --nav-h: 56px;
   --restrict-h: 22px;
   --topbar-h: 44px;
-  --nav-pad-bottom: var(--safe-bottom);
-  --nav-total: calc(var(--nav-h) + var(--nav-pad-bottom));
+  --nav-total: calc(var(--nav-h) + var(--safe-bottom));
 }
 
 *,
@@ -44,6 +38,8 @@ body {
   margin: 0;
   padding: 0;
   width: 100%;
+  height: 100%;
+  overflow: hidden;
   background: #161618;
   color: var(--text);
   font-family: var(--font);
@@ -57,23 +53,6 @@ body {
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-}
-
-html {
-  height: 100%;
-  height: 100svh;
-  height: 100dvh;
-  overflow: hidden;
-  background: #161618;
-}
-
-body {
-  display: block;
-  min-height: 100%;
-  min-height: 100svh;
-  min-height: 100dvh;
-  overflow: hidden;
-  background: #161618;
 }
 
 button,
@@ -137,42 +116,23 @@ img {
   flex: 1;
 }
 
-/* ---------- app shell: edge-to-edge (notch + home indicator) ---------- */
-.phone {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
+/* ---------- app shell: plain full-screen flex (no frame, no fixed hacks) ---------- */
+.phone,
+.app {
   width: 100%;
   height: 100%;
-  height: 100svh;
-  height: 100dvh;
   margin: 0;
-  border-radius: 0;
-  box-shadow: none;
   background: #161618;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .app {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
   min-height: 0;
-  margin: 0;
-  /* Top safe-area: paint under notch, push content below Dynamic Island */
-  padding-top: constant(safe-area-inset-top, 0px);
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-top: max(env(safe-area-inset-top, 0px), var(--safe-top-fb));
-  padding-bottom: 0;
-  background: #161618;
   position: relative;
-  overflow: hidden;
+  padding-top: var(--safe-top);
+  padding-bottom: 0;
 }
 
 .app.no-nav .bottom-nav,
@@ -363,8 +323,7 @@ img {
 }
 
 .screen.has-nav {
-  /* room for fixed restrict banner + bottom nav (incl. safe-area) */
-  padding-bottom: calc(var(--restrict-h) + var(--nav-total) + 12px);
+  padding-bottom: 12px;
 }
 
 .screen.has-tradebar {
@@ -388,13 +347,11 @@ img {
   }
 }
 
-/* ---------- restrict banner + bottom nav (fixed to viewport edges) ---------- */
+/* ---------- restrict banner + bottom nav (in normal flex flow at bottom) ---------- */
 .restrict-banner {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: var(--nav-total);
+  position: relative;
   z-index: 16;
+  flex-shrink: 0;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -435,11 +392,9 @@ img {
 }
 
 .bottom-nav {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: relative;
   z-index: 15;
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   align-content: start;
@@ -447,10 +402,7 @@ img {
   min-height: var(--nav-h);
   height: auto;
   padding: 4px 2px 0;
-  /* Bottom safe-area: nav bg paints into home-indicator zone */
-  padding-bottom: constant(safe-area-inset-bottom, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-bottom-fb));
+  padding-bottom: var(--safe-bottom);
   background-color: #161618;
   background: var(--bg);
   border-top: 0.5px solid rgba(84, 84, 88, 0.55);

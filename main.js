@@ -113,7 +113,7 @@ function isPwaMode() {
 function agentLog(hypothesisId, location, message, data) {
   const payload = {
     sessionId: "d349f5",
-    runId: "edge-fix-2.5",
+    runId: "full-screen-2.6",
     hypothesisId,
     location,
     message,
@@ -167,17 +167,11 @@ function renderLayoutHud(data) {
   }
   const vv = data.vv;
   hud.textContent = [
-    `v=2.5 r=${data.reason} pwa=${data.standalone || data.displayModeStandalone ? 1 : 0}`,
-    `iH=${data.inner.h} vvH=${vv ? vv.h : "-"} scrH=${data.screen.h}`,
-    `phH=${Math.round(data.phone.h)} phB=${Math.round(data.phone.b)} navB=${Math.round(data.nav.b)}`,
-    `gapNavI=${Math.round(data.gapBelowNavVsInner)} gapPhI=${Math.round(data.gapBelowPhoneVsInner)}`,
-    `gapNavVV=${data.gapBelowNavVsVV == null ? "-" : Math.round(data.gapBelowNavVsVV)}`,
-    `short=${data.phoneShorterThanInner ? 1 : 0} navOff=${data.navNotAtPhoneBottom ? 1 : 0}`,
-    `safeB=${data.safe.bottom||"?"} fbB=${data.safe.bottomFb||"?"} navPad=${data.nav.padBottom}`,
-    `css=${data.phoneCSS.position} t=${data.phoneCSS.top} b=${data.phoneCSS.bottom} h=${data.phoneCSS.height}`,
+    `v=2.6 full-screen pwa=${data.standalone || data.displayModeStandalone ? 1 : 0}`,
+    `iH=${data.inner.h} phH=${Math.round(data.phone.h)} navB=${Math.round(data.nav.b)}`,
+    `gapNav=${Math.round(data.gapBelowNavVsInner)} short=${data.phoneShorterThanInner ? 1 : 0}`,
+    `safeT=${data.app.padTop} safeB=${data.nav.padBottom}`,
   ].join("\n");
-  if (data.phoneEl) data.phoneEl.style.outline = data.phoneShorterThanInner ? "3px solid #f00" : "3px solid #0f0";
-  if (data.navEl) data.navEl.style.outline = data.navNotAtPhoneBottom ? "2px solid #ff0" : "2px solid #0ff";
 }
 
 function measureLayout(reason) {
@@ -214,8 +208,6 @@ function measureLayout(reason) {
     safe: {
       top: rcs.getPropertyValue("--safe-top").trim(),
       bottom: rcs.getPropertyValue("--safe-bottom").trim(),
-      topFb: rcs.getPropertyValue("--safe-top-fb").trim(),
-      bottomFb: rcs.getPropertyValue("--safe-bottom-fb").trim(),
     },
     gapBelowNavVsInner: window.innerHeight - nr.bottom,
     gapBelowPhoneVsInner: window.innerHeight - pr.bottom,
@@ -223,12 +215,9 @@ function measureLayout(reason) {
     gapBelowPhoneVsScreen: screen.height - pr.bottom,
     phoneShorterThanInner: pr.height + 1 < window.innerHeight,
     navNotAtPhoneBottom: Math.abs(pr.bottom - nr.bottom) > 1,
-    phoneEl: phone,
-    navEl: nav,
   };
   renderLayoutHud(data);
-  const { phoneEl, navEl, ...logData } = data;
-  agentLog("H-A", "main.js:measureLayout", "shell vs viewport", logData);
+  agentLog("H-A", "main.js:measureLayout", "shell vs viewport", data);
   agentLog("H-B", "main.js:measureLayout", "safe-area probe", {
     reason,
     safe: data.safe,
@@ -261,41 +250,8 @@ function measureLayout(reason) {
 }
 // #endregion
 
-/** If env(safe-area-inset-*) is 0 on a notched phone, force a usable fallback. */
-function syncSafeAreaFallback() {
-  const probe = document.createElement("div");
-  probe.setAttribute("aria-hidden", "true");
-  probe.style.cssText =
-    "position:fixed;left:0;bottom:0;visibility:hidden;pointer-events:none;" +
-    "padding-top:env(safe-area-inset-top,0px);" +
-    "padding-bottom:env(safe-area-inset-bottom,0px);";
-  root.appendChild(probe);
-  const cs = getComputedStyle(probe);
-  const top = parseFloat(cs.paddingTop) || 0;
-  const bottom = parseFloat(cs.paddingBottom) || 0;
-  probe.remove();
-
-  const short = Math.min(screen.width, screen.height);
-  const long = Math.max(screen.width, screen.height);
-  const likelyNotch = short >= 375 && long >= 780;
-  const onPhone = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") || isPwaMode();
-  root.style.setProperty("--safe-top-fb", onPhone && top < 1 && likelyNotch ? "47px" : "0px");
-  root.style.setProperty("--safe-bottom-fb", onPhone && bottom < 1 && likelyNotch ? "34px" : "0px");
-  // #region agent log
-  agentLog("H-B", "main.js:syncSafeAreaFallback", "env insets + fallback", {
-    envTop: top,
-    envBottom: bottom,
-    likelyNotch,
-    onPhone,
-    topFb: root.style.getPropertyValue("--safe-top-fb"),
-    bottomFb: root.style.getPropertyValue("--safe-bottom-fb"),
-  });
-  // #endregion
-}
-
 function syncViewportLayout() {
   root.classList.toggle("pwa", isPwaMode());
-  syncSafeAreaFallback();
   // #region agent log
   requestAnimationFrame(() => measureLayout("syncViewportLayout"));
   // #endregion
