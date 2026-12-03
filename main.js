@@ -113,7 +113,7 @@ function isPwaMode() {
 function agentLog(hypothesisId, location, message, data) {
   const payload = {
     sessionId: "d349f5",
-    runId: "full-screen-2.6",
+    runId: "no-safe-2.7",
     hypothesisId,
     location,
     message,
@@ -159,7 +159,7 @@ function renderLayoutHud(data) {
     hud.setAttribute("aria-hidden", "true");
     hud.style.cssText =
       "position:fixed;left:0;right:0;top:0;z-index:99999;" +
-      "padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 8px;" +
+      "padding:6px 8px;" +
       "background:rgba(0,0,0,.88);color:#0f0;" +
       "font:12px/1.35 ui-monospace,Menlo,monospace;white-space:pre;" +
       "pointer-events:none;border-bottom:2px solid #0f0";
@@ -167,10 +167,10 @@ function renderLayoutHud(data) {
   }
   const vv = data.vv;
   hud.textContent = [
-    `v=2.6 full-screen pwa=${data.standalone || data.displayModeStandalone ? 1 : 0}`,
+    `v=2.7 no-safe pwa=${data.standalone || data.displayModeStandalone ? 1 : 0}`,
     `iH=${data.inner.h} phH=${Math.round(data.phone.h)} navB=${Math.round(data.nav.b)}`,
     `gapNav=${Math.round(data.gapBelowNavVsInner)} short=${data.phoneShorterThanInner ? 1 : 0}`,
-    `safeT=${data.app.padTop} safeB=${data.nav.padBottom}`,
+    `padT=${data.app.padTop} padB=${data.nav.padBottom}`,
   ].join("\n");
 }
 

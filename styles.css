@@ -19,12 +19,13 @@
   --radius-pill: 8px;
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --mono: inherit;
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Force 0: safe-area padding was keeping UI out of notch + home indicator */
+  --safe-top: 0px;
+  --safe-bottom: 0px;
   --nav-h: 56px;
   --restrict-h: 22px;
   --topbar-h: 44px;
-  --nav-total: calc(var(--nav-h) + var(--safe-bottom));
+  --nav-total: var(--nav-h);
 }
 
 *,
@@ -131,7 +132,7 @@ img {
 .app {
   min-height: 0;
   position: relative;
-  padding-top: var(--safe-top);
+  padding-top: 0;
   padding-bottom: 0;
 }
 
@@ -401,8 +402,7 @@ img {
   width: 100%;
   min-height: var(--nav-h);
   height: auto;
-  padding: 4px 2px 0;
-  padding-bottom: var(--safe-bottom);
+  padding: 4px 2px 0.35rem;
   background-color: #161618;
   background: var(--bg);
   border-top: 0.5px solid rgba(84, 84, 88, 0.55);
@@ -2883,7 +2883,7 @@ img {
   max-height: 92%;
   background: #1c1c1e;
   border-radius: 10px 10px 0 0;
-  padding: 0 0 calc(0.8rem + var(--safe-bottom));
+  padding: 0 0 0.8rem;
   transform: translateY(110%);
   transition: transform 0.26s cubic-bezier(0.32, 0.72, 0, 1);
   display: flex;
@@ -3261,7 +3261,7 @@ img {
 .toast {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--restrict-h) + 10px);
+  bottom: calc(var(--nav-h) + var(--restrict-h) + 10px);
   transform: translateX(-50%) translateY(12px);
   z-index: 50;
   display: none;

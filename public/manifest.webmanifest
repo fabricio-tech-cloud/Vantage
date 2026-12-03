@@ -2,7 +2,7 @@
   "name": "Interactive Brokers",
   "short_name": "IBKR",
   "description": "Interactive Brokers mobile demo",
-  "start_url": "./?v=26",
+  "start_url": "./?v=27",
   "scope": "./",
   "display": "standalone",
   "display_override": ["standalone", "fullscreen"],
